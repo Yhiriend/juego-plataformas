@@ -107,6 +107,10 @@ func _update_stick() -> void:
 	_axis(d.x, "move_left", "move_right")
 	if topdown:
 		_axis(d.y, "move_up", "move_down")
+	elif d.y > STICK_MAX * 0.5 and d.y > absf(d.x):
+		Input.action_press("move_down")   # lateral: abajo claro (p. ej. plantar una semilla)
+	else:
+		Input.action_release("move_down")
 	queue_redraw()
 
 

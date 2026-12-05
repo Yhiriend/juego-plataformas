@@ -143,13 +143,24 @@ func _run() -> void:
 		s.level.set_crate(1, Vector3(32.5, 2.0, 0), true)
 		await create_timer(0.6).timeout
 		check(absf(crate_x(s, 1) - 37.0) < 0.05, "la caja que cae al foso vuelve a su sitio")
-		# 1) Planta la semilla pisándola
+		# 1) Pasar por encima no la planta; pulsar abajo encima sí
 		s.player.respawn(Vector3(11.5, 1.5, 0))
 		await create_timer(0.2).timeout
 		Input.action_press("move_right")
-		await wait_for(func() -> bool: return s.level._seeds[0]["planted"], 2.0)
+		var hint_seen := false
+		for i in 40:
+			await physics_frame
+			hint_seen = hint_seen or s.level._seeds[0]["hint"].visible
 		Input.action_release("move_right")
-		check(s.level._seeds[0]["planted"], "planta la semilla al pisarla")
+		check(not s.level._seeds[0]["planted"], "pasar por encima no la planta")
+		check(hint_seen, "encima de la semilla se ve «▼ plantar»")
+		s.player.respawn(Vector3(13.0, 1.5, 0))
+		await create_timer(0.3).timeout
+		Input.action_press("move_down")
+		await wait_for(func() -> bool: return s.level._seeds[0]["planted"], 2.0)
+		Input.action_release("move_down")
+		check(s.level._seeds[0]["planted"], "planta la semilla al pulsar abajo encima")
+		check(not s.level._seeds[0]["hint"].visible, "la pista desaparece al plantar")
 		check(s.level._seeds[0]["sprout"].visible, "en el Pasado se ve el brote")
 		# 2) Empuja la caja hasta el muro
 		await create_timer(1.0).timeout

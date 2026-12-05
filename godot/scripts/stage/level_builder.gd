@@ -485,8 +485,8 @@ func _trigger(pos: Vector3, size: Vector3) -> Area3D:
 
 # --- Causalidad: semillas y cajas --------------------------------------------
 
-## Montículo de tierra. La Lía del Pasado lo pisa y planta la semilla: en el Presente
-## crecen el tronco y las copas `a` más cercanas (plataformas solo del Presente).
+## Montículo de tierra. La Lía del Pasado se pone encima y pulsa abajo para plantar la semilla:
+## en el Presente crecen el tronco y las copas `a` más cercanas (plataformas solo del Presente).
 func _seed(feet: Vector3) -> void:
 	var index := _seeds.size()
 	var mound := _box_mesh(Vector3(0.9, 0.22, 1.2), feet + Vector3(0, 0.11, 0))
@@ -513,11 +513,38 @@ func _seed(feet: Vector3) -> void:
 		leaf.material_override = _mat(Color(0.4, 0.8, 0.35))
 		sprout.add_child(leaf)
 	sprout.visible = false
-	_seeds.append({"feet": feet, "planted": false, "sprout": sprout, "cells": [], "trunk": null})
-	var area := _trigger(feet + Vector3(0, 0.6, 0), Vector3(0.9, 1.2, 1.0))
+	var hint := Label3D.new()
+	hint.text = "▼ plantar"
+	hint.font_size = 48
+	hint.pixel_size = 0.006
+	hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hint.no_depth_test = true
+	hint.modulate = Color(0.5, 0.95, 0.45)
+	hint.outline_size = 10
+	hint.position = feet + Vector3(0, 2.1, 0.5)
+	hint.visible = false
+	add_child(hint)
+	var sd := {"feet": feet, "planted": false, "sprout": sprout, "cells": [], "trunk": null,
+		"hint": hint, "inside": false}
+	_seeds.append(sd)
+	var area := _trigger(feet + Vector3(0, 0.6, 0), Vector3(1.2, 1.2, 1.0))
 	area.body_entered.connect(func(b: Node3D) -> void:
-		if b is Player and TimeManager.era == TimeManager.Era.PAST and plant(index, true):
-			seed_planted.emit(index))
+		if b is Player:
+			sd["inside"] = true)
+	area.body_exited.connect(func(b: Node3D) -> void:
+		if b is Player:
+			sd["inside"] = false)
+
+
+## Semillas: con la Lía del Pasado encima, pulsar abajo la planta.
+func _update_seeds() -> void:
+	var can := player is Player and TimeManager.era == TimeManager.Era.PAST 		and not (player as Player).is_dead() and (player as Player).input_enabled
+	for i in _seeds.size():
+		var sd: Dictionary = _seeds[i]
+		var here: bool = can and sd["inside"] and not sd["planted"]
+		(sd["hint"] as Label3D).visible = here
+		if here and Input.is_action_pressed("move_down") and plant(i, true):
+			seed_planted.emit(i)
 
 
 ## Reparte las copas `a` entre las semillas (la más cercana en x) y crea su tronco.
@@ -565,6 +592,7 @@ func plant(index: int, animate: bool) -> bool:
 		return false
 	var sd: Dictionary = _seeds[index]
 	sd["planted"] = true
+	(sd["hint"] as Label3D).visible = false
 	(sd["sprout"] as Node3D).visible = TimeManager.era == TimeManager.Era.PAST
 	var grow: Array[Node3D] = []
 	if sd["trunk"] != null:
@@ -636,6 +664,8 @@ func _crate(center: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _seeds.is_empty():
+		_update_seeds()
 	for i in _crates.size():
 		var c: Dictionary = _crates[i]
 		var body: AnimatableBody3D = c["body"]
