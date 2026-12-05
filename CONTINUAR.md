@@ -32,6 +32,7 @@
 - **Stages coop:**
   - `w0_coop`: puertas con relevo.
   - `w0_coop_sombra`: stage de sombra cooperativo. Ver la sección siguiente.
+  - `w0_coop_causa`: causalidad. Ver la sección "Causalidad".
   - `w0_coop_ecos`: ecos para dos. Un eco sostiene el único botón de la puerta. En el muro alto, el eco de la Lía del Pasado sobre su pedestal es el escalón de las dos; la del Presente no puede cruzarlo sola ni con su propio eco, y eso está comprobado por simulación.
 - **Sombra cooperativa** (`w0_coop_sombra`, vista cenital):
   - **La Lía del Presente lleva el farol.** Juega como en solo, con el halo, el destello y las sombras. Simula las sombras y envía sus posiciones a la guía.
@@ -43,6 +44,18 @@
   - **`l` farol apagado:** solo lo enciende la guía al acercarse. Encendido en el Pasado también alumbra en el Presente: recarga, sirve de checkpoint y ahuyenta sombras.
   - Al reaparecer junto a un farol se busca una celda segura cercana (no un muro, el vacío ni suelo falso).
   - La meta exige a las dos. También funciona la reconexión, que recupera los faroles encendidos y los engranajes.
+- **Causalidad** (`w0_coop_causa`, vista lateral; orden A → B → C → D por `@coop_siguiente`):
+  - Lo que hace la Lía del Pasado deja huella en el Presente. Al revés no, porque sería una paradoja.
+  - **`s` semilla:** la Lía del Pasado la pisa y la planta. En el Pasado se ve un brote; en el Presente crecen el tronco y las copas `a` más cercanas, que son plataformas solo del Presente. La Lía del Pasado las ve como fantasma.
+  - **`b` caja:** existe en las dos épocas (capa compartida) y sirve de escalón a las dos.
+    - Solo la empuja la Lía del Pasado: su teléfono la simula y envía la posición a 15 Hz. En el Presente aparece donde la dejaron, vieja y con musgo, y no se mueve.
+    - Pisa botones de cualquier época, así que puede sostener un botón del Presente que la Lía del Pasado no ve.
+    - Si cae a un foso, vuelve a su sitio.
+  - El stage tiene 3 partes:
+    1. Plantar la semilla: la del Presente sube por el árbol al muro alto. La del Pasado tiene su propia escalera, y otra para volver si cruza sin plantar.
+    2. Empujar la caja hasta un muro de 4 bloques, que solo se sube desde la caja (comprobado por simulación).
+    3. La del Presente señala dónde está su botón `5` y la del Pasado deja la otra caja encima: la puerta W queda abierta para siempre.
+  - Al reconectar se recuperan las semillas plantadas y la posición de las cajas.
 - **Botones por época:** `1 2 3` son del Pasado y `4 5 6` del Presente, y abren las puertas `Q W E`.
   - Un botón solo existe en su época: la otra Lía no lo ve ni lo puede pisar, ni ella ni su eco. Un eco pisa los botones de la época en la que se grabó.
   - `q w e` siguen siendo botones compartidos, que se usan en los stages en solo.
@@ -191,6 +204,7 @@ Ver `godot/README.md`. Lo principal:
   - `tests/coop_echo_test.gd`: ecos por red con dos procesos (`host` y `client` con un directorio común). Comprueba que el eco de la compañera pisa el botón y sirve de escalón.
   - `tests/echo_wall_test.gd`: simula con entradas reales que el muro de `w0_coop_ecos` solo se cruza con el eco del Pasado.
   - `tests/coop_shadow_test.gd`: stage de sombra coop con dos procesos (`host` lleva el farol y `client` es la guía). Comprueba la luz, los faroles, la señal, las sombras, el suelo falso y la meta.
+  - `tests/run_causa_test.sh`: stage de causalidad con dos procesos. La invitada (Pasado) planta y empuja con entradas reales. El anfitrión (Presente) comprueba el árbol, que el muro no se sube sin la caja y sí con ella, y la caja sobre el botón.
   - `tests/era_plates_test.gd`: botones por época (visibilidad, quién los pisa y cambio de época en solo).
   - `tests/coop_time_button_test.gd`: comprueba que en coop tocar ⌛ manda una señal y mantenerlo graba.
   - `tests/run_reconnect_test.sh`: 4 procesos (anfitrión y tres invitadas). Cubre un corte y la vuelta desde el stage, una app cerrada de golpe y la vuelta desde el lobby, la salida voluntaria y el cierre de la sala.
@@ -200,5 +214,5 @@ Ver `godot/README.md`. Lo principal:
 
 ## 6. Siguiente paso
 Elegir entre:
-   - más stages coop con causalidad (semilla → árbol, caja empujada en el pasado);
+   - probar el stage D (Causalidad) en los teléfonos y ajustar;
    - pasar a la **Fase 3**: vertical slice del Mundo 1 con arte final.

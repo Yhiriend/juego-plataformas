@@ -13,7 +13,8 @@ Al abrir el juego, el menú tiene 3 stages de prueba y el cooperativo:
    - Un teléfono crea la partida y es la Lía del Presente; el otro se une con el código de 4 dígitos y es la del Pasado.
    - Cada una solo pisa los bloques de su época y deben sostenerse los botones para abrir las puertas.
    - En coop, tocar ⌛ manda una señal a la compañera. En los stages con `@ecos`, mantenerlo graba un eco que también existe en el teléfono de la compañera.
-   - El anfitrión elige el stage: `w0_coop` (puertas con relevo), `w0_coop_ecos` (ecos para dos) o `w0_coop_sombra`.
+   - El anfitrión elige el stage: `w0_coop` (puertas con relevo), `w0_coop_ecos` (ecos para dos) `w0_coop_sombra` o `w0_coop_causa`.
+   - En `w0_coop_causa`, la Lía del Pasado planta semillas (en el Presente son árboles) y empuja cajas (en el Presente siguen donde las dejó y sirven de escalón).
    - En `w0_coop_sombra`, la Lía del Presente lleva el farol a oscuras. La del Pasado es la guía: ve la cueva iluminada y el suelo falso, avisa con señales y enciende los faroles apagados.
 
 ## Abrir y jugar en la Mac
@@ -83,6 +84,9 @@ Los niveles son archivos de texto en `levels/`; la leyenda está al principio de
 | `1 2 3` | Botón del **Pasado**: solo existe y se pisa en el Pasado (abre `Q W E`) |
 | `4 5 6` | Botón del **Presente**: solo existe y se pisa en el Presente (abre `Q W E`) |
 | `Q W E` | Puertas (compartidas) |
+| `s` | Semilla: la planta la Lía del Pasado al pisarla; en el Presente crecen el tronco y las copas `a` |
+| `a` | Copa del árbol: plataforma del Presente que aparece al plantar la semilla más cercana |
+| `b` | Caja: la empuja la Lía del Pasado; en el Presente sigue donde la dejó, sirve de escalón y pisa botones |
 
 Las directivas al principio del archivo configuran el stage:
 - `@titulo <texto>`: título que aparece al empezar.

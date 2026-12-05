@@ -1,0 +1,27 @@
+@titulo Causalidad: lo que haces en el pasado queda
+@coop
+; Stage cooperativo de causalidad (Fase 2). Jugador 1 = Presente, jugador 2 = Pasado.
+; Lo que hace la Lía del Pasado deja huella en el Presente (al revés no: sería una paradoja).
+; s  semilla: la Lía del Pasado la pisa y la planta; en el Presente crece un árbol.
+; a  copa del árbol: plataforma del Presente que existe solo cuando se plantó la semilla más cercana.
+; b  caja: la Lía del Pasado la empuja; en el Presente sigue donde la dejó (vieja, no se mueve)
+;    y sirve de escalón a las dos. Pisa botones de cualquier época. Si cae a un foso, vuelve a su sitio.
+; 1) La del Pasado planta la semilla: la del Presente sube por el árbol al muro alto.
+; 2) La del Pasado empuja la caja hasta el muro: las dos suben por ella.
+; 3) El botón del Presente (5) abre la puerta W, pero la del Pasado no lo ve: la del Presente
+;    le señala dónde está y la del Pasado deja la caja encima.
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje
+#                                              W       #
+#                                              W       #
+#                                              W       #
+#                                              W       #
+#             o                                W       #
+#                           o                  W       #
+#           ppp ###                            W       #
+#               ###                            W       #
+#       ppp   aa###  pp       ##               W       #
+#               ###           ##               W  o    #
+#    ppp  aaa   ###pp         ##               W       #
+# S          s  ###   C b     ##   C b    5    W    G  #
+###################^^###########^^######################
+########################################################

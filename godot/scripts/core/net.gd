@@ -530,6 +530,30 @@ func _lamp(index: int) -> void:
 		stage.on_partner_lamp(index)
 
 
+## Causalidad: la Lía del Pasado plantó una semilla (en el Presente crece un árbol).
+func send_seed(index: int) -> void:
+	if partner_ready:
+		_seed.rpc(index)
+
+
+@rpc("any_peer", "reliable")
+func _seed(index: int) -> void:
+	if stage and stage.has_method("on_partner_seed"):
+		stage.on_partner_seed(index)
+
+
+## Causalidad: la Lía del Pasado empujó una caja (en el Presente está donde la dejó).
+func send_crate(index: int, pos: Vector3) -> void:
+	if partner_ready:
+		_crate.rpc(index, pos)
+
+
+@rpc("any_peer", "reliable")
+func _crate(index: int, pos: Vector3) -> void:
+	if stage and stage.has_method("on_partner_crate"):
+		stage.on_partner_crate(index, pos)
+
+
 func send_plates(mask: int) -> void:
 	if partner_ready:
 		_plates.rpc(mask)

@@ -346,6 +346,9 @@ func _setup_coop() -> void:
 	add_child(partner)
 	level.partner = partner
 	level.plate_mask_changed.connect(Net.send_plates)
+	level.crate_authority = Net.my_era() == TimeManager.Era.PAST   # el Presente no cambia el pasado
+	level.crate_moved.connect(Net.send_crate)
+	level.seed_planted.connect(_on_seed_planted)
 	level.goal_left.connect(_on_goal_left)
 	player.pinged.connect(_on_ping)
 	Net.partner_lost.connect(_on_partner_lost)
@@ -432,6 +435,31 @@ func on_partner_gear(index: int) -> void:
 		gears += 1
 
 
+## La Lía local plantó una semilla (solo pasa en el Pasado).
+func _on_seed_planted(index: int) -> void:
+	_ring_fx(level.seed_position(index) + Vector3(0, 0.4, 0), Color(0.45, 0.9, 0.4))
+	if coop:
+		Net.send_seed(index)
+		_flash_status("Semilla plantada: en el Presente ya es un árbol", Color(0.6, 1.0, 0.6))
+
+
+func on_partner_seed(index: int) -> void:
+	if level.plant(index, true):
+		_ring_fx(level.seed_position(index) + Vector3(0, 1.0, 0), Color(0.45, 0.9, 0.4))
+		_flash_status("%s plantó una semilla: ¡ha crecido un árbol!" % Net.partner_name(), Color(0.6, 1.0, 0.6))
+
+
+func on_partner_crate(index: int, pos: Vector3) -> void:
+	level.set_crate(index, pos, false)
+
+
+func _flash_status(text: String, c: Color, seconds := 3.5) -> void:
+	hud.set_status(text, c)
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		if is_instance_valid(hud) and not hud.dialog_open() and hud._status.text == text:
+			hud.set_status("", Color.WHITE))
+
+
 func on_partner_ping(pos: Vector3) -> void:
 	_ring_fx(pos, RemotePlayer.ERA_COLOR[Net.partner_era()])
 	_ping_pos = pos
@@ -473,6 +501,8 @@ func resume_data() -> Dictionary:
 		"count": gears,
 		"elapsed": elapsed,
 		"plates": level._local_mask,
+		"seeds": level.planted_seeds(),
+		"crates": level.crate_positions(),
 		"echo_host": Net.pack_frames(echo.frames) if is_instance_valid(echo) else {},
 		"echo_guest": Net.pack_frames(partner_echo.frames) if is_instance_valid(partner_echo) else {},
 	}
@@ -485,6 +515,11 @@ func _apply_resume(data: Dictionary, move: bool) -> void:
 	gears = int(data.get("count", gears))
 	elapsed = maxf(elapsed, float(data.get("elapsed", 0.0)))
 	level.set_remote_plates(int(data.get("plates", 0)))
+	for i in data.get("seeds", []):
+		level.plant(int(i), false)
+	var crates: Array = data.get("crates", [])
+	for i in crates.size():
+		level.set_crate(i, crates[i], true)
 	if move:
 		var pos: Vector3 = data.get("pos", level.spawn)
 		player.respawn(pos)

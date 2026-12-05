@@ -1,5 +1,6 @@
 @modo topdown
 @coop
+@coop_siguiente res://levels/w0_coop_causa.txt
 @titulo Guíala en la oscuridad
 ; Stage de sombra COOPERATIVO. Columna = X, fila = Z (arriba = fondo).
 ; Lía del PRESENTE: lleva el farol (halo = Pasado alrededor; toque = destello). Ve muy poco.

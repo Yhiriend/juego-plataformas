@@ -10,6 +10,7 @@ const COOP_LEVELS := [
 	{"title": "A · Abran paso a la otra", "path": "res://levels/w0_coop.txt"},
 	{"title": "B · Ecos para dos", "path": "res://levels/w0_coop_ecos.txt"},
 	{"title": "C · Sombra: guíala en la oscuridad", "path": "res://levels/w0_coop_sombra.txt"},
+	{"title": "D · Causalidad: lo que siembras", "path": "res://levels/w0_coop_causa.txt"},
 ]
 
 const LEVELS := [

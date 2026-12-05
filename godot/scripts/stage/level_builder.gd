@@ -9,6 +9,8 @@ signal goal_reached
 signal goal_left
 signal plate_mask_changed(mask: int)   # canales que pisa la Lía local (o su eco)
 signal cave_entered
+signal seed_planted(index: int)              # la Lía local plantó una semilla (en el Pasado)
+signal crate_moved(index: int, pos: Vector3) # la Lía local (Pasado) movió una caja
 
 const PLATE_CHARS := "qwe"   # botón de presión compartido (canal), lo pisa cualquiera
 const PAST_PLATE_CHARS := "123"     # botón del PASADO: solo existe y se pisa en el Pasado
@@ -22,7 +24,14 @@ const CHANNEL_COLORS := [Color(0.95, 0.45, 0.35), Color(0.5, 0.85, 0.45), Color(
 const DOOR_CLOSE_DELAY := 0.25
 
 const DEPTH := 2.0
-const MERGEABLE := "#pngt^xz"
+const MERGEABLE := "#pngt^xza"
+
+# Causalidad: lo que se hace en el Pasado deja huella en el Presente.
+const CRATE_PUSH_SPEED := 3.2
+const CRATE_GRAVITY := 30.0
+const CRATE_SEND_RATE := 15.0
+const CRATE_NEW := Color(0.82, 0.56, 0.28)   # caja recién hecha (Pasado)
+const CRATE_OLD := Color(0.38, 0.44, 0.27)   # la misma caja, vieja y con musgo (Presente)
 
 const COLORS := {
 	"#": Color(0.36, 0.31, 0.30),   # piedra compartida (oscura para contrastar)
@@ -56,6 +65,14 @@ var _plates: Array = []       # {ch, era (-1 = compartido), bodies: Array}
 var _era_only := {TimeManager.Era.PAST: [], TimeManager.Era.PRESENT: []}   # nodos visibles solo en su época
 var _doors := [[], [], []]    # canal -> Array[Dictionary{body, shape, mesh, open}]
 var _door_timer := [0.0, 0.0, 0.0]
+## Quién mueve las cajas en este teléfono: la Lía del Pasado (o el jugador en solitario).
+## En el teléfono del Presente solo se recolocan con lo que manda la compañera.
+var crate_authority := true
+var _seeds: Array = []        # {feet, planted, sprout, cells: Array[{body, shape}], trunk}
+var _tree_runs: Array = []    # copas leídas del mapa, se reparten entre semillas al acabar
+var _crates: Array = []       # {body, mesh, origin, vy, target, mats, sent, send_t}
+var _crate_cast_h: BoxShape3D
+var _crate_cast_v: BoxShape3D
 
 
 func build(path: String) -> void:
@@ -77,6 +94,7 @@ func build(path: String) -> void:
 				continue
 			_make_single(ch, c, y)
 			c += 1
+	_attach_trees()
 	TimeManager.era_changed.connect(_apply_era)
 	_apply_era(TimeManager.era, false)
 
@@ -102,6 +120,8 @@ func _make_run(ch: String, col: int, length: int, y: float) -> void:
 		"t":
 			var m := _box_mesh(Vector3(length * 0.8, 1.0, 0.8), center)
 			_register(m, ch, TimeManager.Era.PRESENT)
+		"a":
+			_tree_runs.append({"center": center, "length": length})
 		"^":
 			_hazard(center, col, length, y, TimeManager.LAYER_HAZARD_SHARED, ch, -1)
 		"x":
@@ -123,6 +143,10 @@ func _make_single(ch: String, col: int, y: float) -> void:
 			_gear(Vector3(col, y, 0))
 		"M":
 			_cave(feet)
+		"s":
+			_seed(feet)
+		"b":
+			_crate(Vector3(col, y, 0))
 		_:
 			if ch != " " and PLATE_CHARS.contains(ch):
 				_plate(feet, PLATE_CHARS.find(ch), -1)
@@ -299,7 +323,8 @@ func _cave(feet: Vector3) -> void:
 func _plate(feet: Vector3, ch: int, era: int) -> void:
 	var area := Area3D.new()
 	area.collision_layer = 0
-	area.collision_mask = TimeManager.bit(TimeManager.LAYER_PLAYER) | TimeManager.bit(TimeManager.LAYER_ECHO)
+	# (capa compartida: para que lo pisen las cajas; el suelo y las puertas se descartan)
+	area.collision_mask = TimeManager.bit(TimeManager.LAYER_PLAYER) | TimeManager.bit(TimeManager.LAYER_ECHO) 		| TimeManager.bit(TimeManager.LAYER_SHARED)
 	area.position = feet + Vector3(0, 0.15, 0)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -332,13 +357,13 @@ func _plate(feet: Vector3, ch: int, era: int) -> void:
 func _presses(b: Node3D, era: int) -> bool:
 	if not is_instance_valid(b):
 		return false
-	if era == -1:
-		return true
+	if b.has_meta("crate"):
+		return true   # la caja existe en las dos épocas: pisa cualquier botón
 	if b is Player:
-		return TimeManager.era == era
+		return era == -1 or TimeManager.era == era
 	if b is Echo:
-		return (b as Echo).era == -1 or (b as Echo).era == era
-	return false
+		return era == -1 or (b as Echo).era == -1 or (b as Echo).era == era
+	return false  # suelo, puertas…
 
 
 func _recount_plates() -> void:
@@ -458,6 +483,250 @@ func _trigger(pos: Vector3, size: Vector3) -> Area3D:
 	return area
 
 
+# --- Causalidad: semillas y cajas --------------------------------------------
+
+## Montículo de tierra. La Lía del Pasado lo pisa y planta la semilla: en el Presente
+## crecen el tronco y las copas `a` más cercanas (plataformas solo del Presente).
+func _seed(feet: Vector3) -> void:
+	var index := _seeds.size()
+	var mound := _box_mesh(Vector3(0.9, 0.22, 1.2), feet + Vector3(0, 0.11, 0))
+	mound.material_override = _mat(Color(0.42, 0.28, 0.17))
+	var sprout := Node3D.new()
+	sprout.position = feet + Vector3(0, 0.22, 0)
+	add_child(sprout)
+	var stem := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.04
+	cm.bottom_radius = 0.06
+	cm.height = 0.5
+	stem.mesh = cm
+	stem.position.y = 0.25
+	stem.material_override = _mat(Color(0.35, 0.7, 0.3))
+	sprout.add_child(stem)
+	for sx in [-1.0, 1.0]:
+		var leaf := MeshInstance3D.new()
+		var lm := SphereMesh.new()
+		lm.radius = 0.12
+		lm.height = 0.12
+		leaf.mesh = lm
+		leaf.position = Vector3(sx * 0.12, 0.45, 0)
+		leaf.material_override = _mat(Color(0.4, 0.8, 0.35))
+		sprout.add_child(leaf)
+	sprout.visible = false
+	_seeds.append({"feet": feet, "planted": false, "sprout": sprout, "cells": [], "trunk": null})
+	var area := _trigger(feet + Vector3(0, 0.6, 0), Vector3(0.9, 1.2, 1.0))
+	area.body_entered.connect(func(b: Node3D) -> void:
+		if b is Player and TimeManager.era == TimeManager.Era.PAST and plant(index, true):
+			seed_planted.emit(index))
+
+
+## Reparte las copas `a` entre las semillas (la más cercana en x) y crea su tronco.
+func _attach_trees() -> void:
+	if _seeds.is_empty():
+		return
+	for t in _tree_runs:
+		var center: Vector3 = t["center"]
+		var best := 0
+		for i in _seeds.size():
+			if absf(_seeds[i]["feet"].x - center.x) < absf(_seeds[best]["feet"].x - center.x):
+				best = i
+		var body := StaticBody3D.new()
+		body.collision_layer = TimeManager.bit(TimeManager.LAYER_PRESENT)
+		body.collision_mask = 0
+		body.position = center
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(t["length"], 1.0, 1.0)
+		cs.shape = shape
+		cs.disabled = true
+		body.add_child(cs)
+		add_child(body)
+		var m := _box_mesh(Vector3(t["length"], 0.9, DEPTH * 0.8), Vector3.ZERO)
+		m.reparent(body, false)
+		_register(m, "g", TimeManager.Era.PRESENT)
+		body.visible = false
+		_seeds[best]["cells"].append({"body": body, "shape": cs})
+	for sd in _seeds:
+		if sd["cells"].is_empty():
+			continue
+		var top: float = sd["feet"].y
+		for c in sd["cells"]:
+			top = maxf(top, (c["body"] as Node3D).position.y)
+		var feet: Vector3 = sd["feet"]
+		var trunk := _box_mesh(Vector3(0.5, top - feet.y, 0.5), Vector3(feet.x, (feet.y + top) * 0.5, -0.3))
+		_register(trunk, "t", TimeManager.Era.PRESENT)
+		trunk.visible = false
+		sd["trunk"] = trunk
+
+
+## Planta la semilla `index` (aquí o porque lo hizo la compañera). false si ya estaba.
+func plant(index: int, animate: bool) -> bool:
+	if index < 0 or index >= _seeds.size() or _seeds[index]["planted"]:
+		return false
+	var sd: Dictionary = _seeds[index]
+	sd["planted"] = true
+	(sd["sprout"] as Node3D).visible = TimeManager.era == TimeManager.Era.PAST
+	var grow: Array[Node3D] = []
+	if sd["trunk"] != null:
+		grow.append(sd["trunk"])
+	for c in sd["cells"]:
+		(c["shape"] as CollisionShape3D).set_deferred("disabled", false)
+		grow.append(c["body"])
+	for i in grow.size():
+		var n := grow[i]
+		n.visible = true
+		if animate:
+			var full := n.scale
+			n.scale = Vector3(0.05, 0.05, 0.05)
+			var t := n.create_tween()
+			t.tween_interval(0.12 * i)
+			t.tween_property(n, "scale", full, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return true
+
+
+func planted_seeds() -> Array:
+	var out := []
+	for i in _seeds.size():
+		if _seeds[i]["planted"]:
+			out.append(i)
+	return out
+
+
+func seed_position(index: int) -> Vector3:
+	return _seeds[index]["feet"] if index >= 0 and index < _seeds.size() else Vector3.ZERO
+
+
+## Caja de madera: existe en las dos épocas (capa compartida). Solo se empuja en el Pasado;
+## en el Presente está donde la dejaron, vieja y con musgo, y no se mueve.
+func _crate(center: Vector3) -> void:
+	if _crate_cast_h == null:
+		_crate_cast_h = BoxShape3D.new()
+		_crate_cast_h.size = Vector3(0.94, 0.8, 0.8)
+		_crate_cast_v = BoxShape3D.new()
+		_crate_cast_v.size = Vector3(0.86, 0.94, 0.8)
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false
+	body.collision_layer = TimeManager.bit(TimeManager.LAYER_SHARED)
+	body.collision_mask = 0
+	body.position = center
+	body.set_meta("crate", true)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.96, 0.96, 1.0)
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.96, 0.96, 1.3)
+	mi.mesh = bm
+	body.add_child(mi)
+	# Tablones en cruz (se ven en las dos épocas)
+	for rz in [45.0, -45.0]:
+		var plank := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(1.2, 0.14, 1.34)
+		plank.mesh = pm
+		plank.rotation.z = deg_to_rad(rz)
+		plank.scale = Vector3(0.82, 1, 1)
+		plank.material_override = _mat(Color(0.3, 0.22, 0.14))
+		body.add_child(plank)
+	_crates.append({"body": body, "mesh": mi, "origin": center, "vy": 0.0, "target": center,
+		"mats": [_mat(CRATE_NEW), _mat(CRATE_OLD)], "sent": center, "send_t": 0.0})
+
+
+func _physics_process(delta: float) -> void:
+	for i in _crates.size():
+		var c: Dictionary = _crates[i]
+		var body: AnimatableBody3D = c["body"]
+		if crate_authority:
+			_simulate_crate(i, c, body, delta)
+		else:
+			body.position = body.position.lerp(c["target"], 1.0 - exp(-15.0 * delta))
+
+
+func _simulate_crate(i: int, c: Dictionary, body: AnimatableBody3D, delta: float) -> void:
+	var pos := body.position
+	var push := _push_dir(pos)
+	if push != 0.0:
+		var dx := push * CRATE_PUSH_SPEED * delta
+		pos.x += dx * _crate_cast(body, _crate_cast_h, pos, Vector3(dx, 0, 0))
+	c["vy"] = maxf(c["vy"] - CRATE_GRAVITY * delta, -20.0)
+	var dy: float = c["vy"] * delta
+	var f := _crate_cast(body, _crate_cast_v, pos, Vector3(0, dy, 0))
+	if f < 1.0:
+		c["vy"] = 0.0
+	pos.y += dy * f
+	if pos.y < min_y - 3.0 or _crate_in_hazard(body, pos):
+		pos = c["origin"]   # cayó al foso: vuelve a su sitio
+		c["vy"] = 0.0
+		c["send_t"] = 0.0
+	body.position = pos
+	c["send_t"] -= delta
+	if c["send_t"] <= 0.0 and pos.distance_to(c["sent"]) > 0.005:
+		c["sent"] = pos
+		c["send_t"] = 1.0 / CRATE_SEND_RATE
+		crate_moved.emit(i, pos)
+
+
+## Dirección en la que la Lía local empuja la caja (0 = no la empuja).
+## Solo en el Pasado: en el Presente la caja lleva años ahí y no se mueve.
+func _push_dir(pos: Vector3) -> float:
+	if not (player is Player) or TimeManager.era != TimeManager.Era.PAST:
+		return 0.0
+	var p: Player = player
+	if p.is_dead() or not p.input_enabled or p.rewinding:
+		return 0.0
+	var dir := Input.get_axis("move_left", "move_right")
+	if absf(dir) < 0.3:
+		return 0.0
+	var feet := p.global_position
+	var dx := pos.x - feet.x
+	if signf(dx) != signf(dir) or absf(dx) > 0.5 + Player.RADIUS + 0.08:
+		return 0.0
+	if feet.y > pos.y + 0.3 or feet.y + Player.HEIGHT < pos.y - 0.4:
+		return 0.0   # encima o debajo: no empuja
+	return signf(dir)
+
+
+func _crate_cast(body: AnimatableBody3D, shape: Shape3D, pos: Vector3, motion: Vector3) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), pos)
+	q.motion = motion
+	q.collision_mask = TimeManager.bit(TimeManager.LAYER_SHARED) | TimeManager.bit(TimeManager.LAYER_PAST)
+	q.exclude = [body.get_rid()]
+	return get_world_3d().direct_space_state.cast_motion(q)[0]
+
+
+func _crate_in_hazard(body: AnimatableBody3D, pos: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _crate_cast_v
+	q.transform = Transform3D(Basis(), pos)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.collision_mask = TimeManager.bit(TimeManager.LAYER_HAZARD_SHARED) | TimeManager.bit(TimeManager.LAYER_HAZARD_PAST)
+	q.exclude = [body.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Posición de una caja que movió la compañera (o del estado de reconexión).
+func set_crate(index: int, pos: Vector3, snap: bool) -> void:
+	if index < 0 or index >= _crates.size():
+		return
+	var c: Dictionary = _crates[index]
+	c["target"] = pos
+	if snap:
+		(c["body"] as Node3D).position = pos
+
+
+func crate_positions() -> Array:
+	var out := []
+	for c in _crates:
+		out.append((c["body"] as Node3D).position)
+	return out
+
+
 # --- Visuales por época ---------------------------------------------------
 
 func _box_mesh(size: Vector3, pos: Vector3) -> MeshInstance3D:
@@ -488,6 +757,10 @@ func _mat(c: Color) -> StandardMaterial3D:
 
 
 func _apply_era(era: int, animate := true) -> void:
+	for sd in _seeds:
+		(sd["sprout"] as Node3D).visible = sd["planted"] and era == TimeManager.Era.PAST
+	for c in _crates:
+		(c["mesh"] as MeshInstance3D).material_override = c["mats"][0 if era == TimeManager.Era.PAST else 1]
 	for e in _era_only:
 		for n in _era_only[e]:
 			(n as Node3D).visible = e == era
