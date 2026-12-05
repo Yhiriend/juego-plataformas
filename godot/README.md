@@ -1,0 +1,97 @@
+# La Aprendiz del Relojero — Prototipo (Godot 4.7)
+
+Prototipo con cubos grises de las mecánicas principales:
+- **Fase 0:** el movimiento y el cambio de época.
+- **Fase 1:** los Ecos, el rebobinado, la Linterna del Tiempo y el stage top-down.
+
+Al abrir el juego, el menú tiene 3 stages de prueba:
+1. **Luz — Dos Épocas** (`levels/w0_prototipo.txt`)
+2. **Ecos** (`levels/w0_ecos.txt`): botones, puertas y el eco como plataforma.
+3. **Sombra** (`levels/w0_sombra_entrada.txt` → `levels/w0_sombra.txt`): entras a una cueva y la cámara pasa a vista cenital, con linterna y sombras.
+
+## Abrir y jugar en la Mac
+1. Abre Godot (`/Applications/Godot.app`), elige **Importar** y selecciona `godot/project.godot`.
+2. Pulsa **F5** para jugar.
+   - Teclado:
+     - **A/D** o flechas: moverse (**W/S** también en top-down)
+     - **Espacio/W:** saltar
+     - **Shift/E:** tiempo (tocar = cambiar de época, mantener = grabar un eco) y linterna en top-down
+     - **Q:** rebobinar (mantener)
+     - **R:** reiniciar
+     - **Esc:** volver al menú
+   - Con el ratón puedes probar los controles táctiles, porque los clics emulan toques.
+
+## Instalar en Android
+1. En el teléfono, activa las **Opciones de desarrollador** y la **Depuración USB**, y conéctalo por cable.
+2. Exporta e instala el APK:
+   ```bash
+   cd godot
+   godot --headless --export-debug "Android" build/aprendiz-relojero-debug.apk
+   ~/Library/Android/sdk/platform-tools/adb install -r build/aprendiz-relojero-debug.apk
+   ```
+   Otra opción: con el teléfono conectado y el proyecto abierto en el editor, pulsa el botón de Android (arriba a la derecha) para hacer un *deploy* directo.
+
+## Controles táctiles
+- **Mitad izquierda:** joystick que aparece donde pones el dedo.
+- **Botón grande ▲:** saltar (mantenerlo pulsado da un salto más alto).
+- **Botón ⌛:**
+  - **Tocar:** cambiar de época (Pasado ↔ Presente).
+  - **Mantener:** grabar un eco durante un máximo de 5 s, solo en los stages que lo permiten (`@ecos`).
+- **Rebobinar:**
+  - **Manual:** desliza el dedo a la izquierda en la mitad derecha de la pantalla y mantenlo.
+  - **Al morir:** el tiempo retrocede solo hasta el último suelo seguro.
+- **Top-down (Luz del Tiempo en halo):**
+  - **Pulgar izquierdo:** caminar en todas las direcciones.
+  - **Mantener el botón de luz:** el halo crece alrededor de Lía. Dentro del halo es el Pasado:
+    - los muros azules desaparecen;
+    - aparecen los puentes ámbar y los muros ámbar;
+    - las sombras no pueden entrar.
+
+    Gasta energía, más cuanto más grande es el halo. Al soltar, el halo se encoge.
+  - **Toque corto:** destello que aturde a las sombras cercanas durante 2.5 s. Cuesta 20 de energía.
+  - **Sin pulsar:** una brasa pequeña que solo ilumina, no altera el tiempo y no gasta energía.
+  - Los faroles recargan la energía y sirven de checkpoint.
+- **Arriba a la derecha:** ☰ vuelve al menú y ↻ reinicia el stage.
+
+## Cómo diseñar niveles
+Los niveles son archivos de texto en `levels/`; la leyenda está al principio de cada archivo. Cada carácter es un bloque:
+
+| Carácter | Significado |
+|---|---|
+| `#` | Bloque compartido |
+| `p` | Bloque del Pasado |
+| `n` | Bloque del Presente |
+| `g` | Hojas del Presente (sólidas) |
+| `t` | Tronco del Presente (decorativo) |
+| `^` | Pinchos |
+| `x` | Zarzas del Pasado |
+| `z` | Peligro del Presente |
+| `S` | Inicio |
+| `C` | Checkpoint |
+| `G` | Meta |
+| `o` | Engranaje |
+
+Las directivas al principio del archivo configuran el stage:
+- `@titulo <texto>`: título que aparece al empezar.
+- `@ecos`: permite grabar ecos.
+- `@siguiente <ruta>`: stage al que lleva la cueva `M`.
+- `@modo topdown`: stage con vista cenital (tiene su propia leyenda: `n p _ = L E`).
+
+Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/core/game.gd`.
+
+## Estructura
+```
+scripts/core/time_manager.gd   época actual y capas de física
+scripts/core/game.gd           mapa de entradas (teclado y mando)
+scripts/player/player.gd       movimiento lateral, épocas, grabación de ecos, historial para rebobinar
+scripts/player/echo.gd         eco que repite la grabación (plataforma, pisa botones)
+scripts/player/topdown_player.gd  Lía cenital con el halo de la Luz del Tiempo
+scripts/enemies/shadow.gd      sombra: persigue en la oscuridad, huye de la luz
+scripts/stage/topdown_stage.gd stage de sombra: luz, muros y puentes de época, faroles
+scripts/stage/level_builder.gd construye el nivel desde el .txt
+scripts/stage/stage.gd         cámara, ambiente por época, checkpoints, meta
+scripts/ui/                    HUD y controles táctiles
+```
+
+## Ajustes de movimiento
+Las constantes están al principio de `player.gd`: `RUN_SPEED`, `JUMP_HEIGHT`, `GRAVITY_UP/DOWN`, `COYOTE_TIME` y `JUMP_BUFFER`.

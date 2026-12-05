@@ -1,0 +1,22 @@
+@titulo Dos Épocas: toca el botón de tiempo
+; Nivel prototipo (Fase 0). Cada caracter = 1 bloque. La fila de abajo es el suelo.
+; #  bloque compartido (existe en ambas epocas)
+; p  bloque solo del PASADO      n  bloque solo del PRESENTE
+; g  hojas del PRESENTE (solido) t  tronco del PRESENTE (decorativo)
+; ^  pinchos compartidos         x  zarzas del PASADO   z  peligro del PRESENTE
+; S  inicio   C  checkpoint   G  meta   o  engranaje dorado
+; Las lineas que empiezan con ';' se ignoran.
+#                                                                                                                  #
+#                                                                                                                  #
+#                                                                                                                  #
+#                                                                                                     o            #
+#                                       o                                                                          #
+#                                                                  n              o    C                         G #
+#                       p              nnn  pp######               n                   ###  pp  nn  pp  nn  ########
+#                       p                     ######               n                   ###                  ########
+#                       p          ppp        ######               n             gggg  ###                  ########
+#               o       p                     ######               n              tt   ###                  ########
+#                       p      nnn            ######               n         ggg  tt   ###                  ########
+# S                     p   C ^^^^^^^^^^^^^^^^######  C         xxxnxxx           tt   ###                  ########
+############pppppppp######################################################################                  ########
+############        ######################################################################^^^^^^^^^^^^^^^^^^########

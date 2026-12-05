@@ -1,0 +1,19 @@
+@modo topdown
+@titulo Mantén la luz para abrir el Pasado
+; Stage de sombra (vista cenital). Columna = X, fila = Z (arriba = fondo).
+; Regla: dentro del HALO de la Luz del Tiempo (mantener boton) es el PASADO; fuera, el PRESENTE.
+; Toque corto = destello que aturde a las sombras.
+; #  muro   p  muro del PASADO (solido dentro del halo)   n  muro del PRESENTE (desaparece dentro del halo)
+; _  vacio  =  puente del PASADO (solo existe dentro del halo)
+; L  farol (recarga, checkpoint, ahuyenta sombras)   E  sombra   S inicio   G meta   o engranaje
+##############################################
+#         #   ___   #         o #  n  ___  E #
+#    L    #   ___   #     E     #  n  ___    #
+#         #   ___   #           #  n  ___    #
+#         n   ===               p  n  ===    #
+#  S      n   ===       L       p  n  ===  G #
+#         n   ===               p  n  ===    #
+#         #   _=_   #           #  n  ___    #
+#         #   _o_   #      E    #  n  ___    #
+#         #   ___   #           #  n  ___    #
+##############################################

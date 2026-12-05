@@ -1,0 +1,22 @@
+@titulo Una cueva... entra
+@siguiente res://levels/w0_sombra.txt
+; Cada caracter = 1 bloque. La fila de abajo es el suelo.
+; #  bloque compartido   p  solo PASADO   n  solo PRESENTE   g  hojas PRESENTE   t  tronco (deco)
+; ^  pinchos   x  zarzas PASADO   z  peligro PRESENTE
+; q w e  botones de presion -> abren las puertas Q W E (mientras alguien los pisa)
+; S inicio   C checkpoint   G meta   o engranaje   M entrada a cueva (va a @siguiente)
+; Directivas: @titulo <texto>   @ecos (activa grabar ecos)   @siguiente <ruta>
+#                  #####
+#                  #####
+#                  #####
+#                  #####
+#                  #####
+#                  #####
+#                  #####
+#                  #####
+#                  #####
+#                      #
+#             ppp      #
+# S                  M #
+########################
+########################

@@ -1,0 +1,381 @@
+class_name Player
+extends CharacterBody3D
+## Lía (vista lateral): movimiento de plataformas (eje Z bloqueado), cambio de época,
+## grabación de Ecos y rebobinado. El origen del nodo está a la altura de los pies.
+
+signal died
+signal switch_blocked
+signal era_switched
+signal echo_recorded(frames: Array)
+signal recording_changed(active: bool)
+
+# --- Ajuste fino del movimiento (1 unidad = 1 bloque) ---
+const RUN_SPEED := 7.0
+const ACCEL_GROUND := 70.0
+const DECEL_GROUND := 90.0
+const ACCEL_AIR := 45.0
+const JUMP_HEIGHT := 3.2
+const GRAVITY_UP := 38.0       # subiendo con el botón mantenido
+const GRAVITY_DOWN := 64.0     # cayendo o tras soltar el botón
+const JUMP_CUT := 0.5          # al soltar salto mientras sube
+const MAX_FALL := 24.0
+const COYOTE_TIME := 0.10
+const JUMP_BUFFER := 0.12
+
+const RADIUS := 0.35
+const HEIGHT := 1.5
+
+# --- Tiempo ---
+const HOLD_TO_RECORD := 0.28   # segundos manteniendo ⌛ para empezar a grabar
+const ECHO_MAX_FRAMES := 300   # 5 s a 60 Hz
+const HISTORY_FRAMES := 300    # 5 s de historial para rebobinar
+const REWIND_SPEED := 2        # frames de historial consumidos por frame
+
+const BODY_COLOR := Color(0.96, 0.93, 0.86)
+const RECORD_COLOR := Color(0.55, 0.8, 1.0)
+
+var input_enabled := true
+var echoes_enabled := false
+var facing := 1.0
+var kill_y := -4.0
+var recording := false
+var rewinding := false
+
+var _coyote := 0.0
+var _buffer := 0.0
+var _dead := false
+var _was_on_floor := false
+var _squash := Vector2.ONE
+var _visual: Node3D
+var _body_mat: StandardMaterial3D
+
+var _time_pressing := false
+var _time_held := 0.0
+var _echo_frames: Array = []
+var _history: Array = []   # Array[Dictionary] {pos, vel, era, facing, safe}
+
+
+func _ready() -> void:
+	collision_layer = TimeManager.bit(TimeManager.LAYER_PLAYER)
+	floor_snap_length = 0.15
+	var cs := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = RADIUS
+	shape.height = HEIGHT
+	cs.shape = shape
+	cs.position.y = HEIGHT * 0.5
+	add_child(cs)
+	_build_visual()
+	_update_mask()
+	TimeManager.era_changed.connect(_on_era_changed)
+
+
+func _build_visual() -> void:
+	_visual = Node3D.new()
+	_visual.position.y = HEIGHT * 0.5
+	add_child(_visual)
+
+	_body_mat = StandardMaterial3D.new()
+	_body_mat.albedo_color = BODY_COLOR
+	var body := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = RADIUS
+	cap.height = HEIGHT
+	body.mesh = cap
+	body.material_override = _body_mat
+	_visual.add_child(body)
+
+	# Visor / lupa de relojero: indica hacia dónde mira
+	var visor := MeshInstance3D.new()
+	var vm := BoxMesh.new()
+	vm.size = Vector3(0.18, 0.16, 0.4)
+	visor.mesh = vm
+	visor.position = Vector3(0.28, 0.38, 0)
+	visor.material_override = _flat(Color(0.12, 0.14, 0.2))
+	_visual.add_child(visor)
+
+	# Bufanda: apunta hacia atrás
+	var scarf := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.55, 0.14, 0.18)
+	scarf.mesh = sm
+	scarf.position = Vector3(-0.3, 0.12, 0)
+	scarf.rotation.z = deg_to_rad(-12)
+	scarf.material_override = _flat(Color(0.85, 0.2, 0.18))
+	_visual.add_child(scarf)
+
+
+func _flat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	return m
+
+
+func _physics_process(delta: float) -> void:
+	if _dead:
+		return
+	if rewinding:
+		return  # el stage controla el rebobinado
+
+	var dir := Input.get_axis("move_left", "move_right") if input_enabled else 0.0
+	var on_floor := is_on_floor()
+
+	# Horizontal
+	var accel := ACCEL_GROUND if on_floor else ACCEL_AIR
+	if absf(dir) < 0.01 and on_floor:
+		accel = DECEL_GROUND
+	velocity.x = move_toward(velocity.x, dir * RUN_SPEED, accel * delta)
+	if absf(dir) > 0.1:
+		facing = signf(dir)
+
+	# Coyote time y buffer de salto
+	_coyote = COYOTE_TIME if on_floor else _coyote - delta
+	if input_enabled and Input.is_action_just_pressed("jump"):
+		_buffer = JUMP_BUFFER
+	else:
+		_buffer -= delta
+
+	if _buffer > 0.0 and _coyote > 0.0:
+		velocity.y = sqrt(2.0 * GRAVITY_UP * JUMP_HEIGHT)
+		_buffer = 0.0
+		_coyote = 0.0
+		_squash = Vector2(0.8, 1.2)
+
+	var holding_jump := input_enabled and Input.is_action_pressed("jump")
+	if Input.is_action_just_released("jump") and velocity.y > 0.0:
+		velocity.y *= JUMP_CUT
+	var g := GRAVITY_UP if (velocity.y > 0.0 and holding_jump) else GRAVITY_DOWN
+	velocity.y = maxf(velocity.y - g * delta, -MAX_FALL)
+
+	_handle_time_button(delta)
+
+	move_and_slide()
+	position.z = 0.0
+	velocity.z = 0.0
+
+	if is_on_floor() and not _was_on_floor:
+		_squash = Vector2(1.2, 0.8)
+	_was_on_floor = is_on_floor()
+
+	if recording:
+		_echo_frames.append({"pos": global_position, "facing": facing})
+		if _echo_frames.size() >= ECHO_MAX_FRAMES:
+			_stop_recording()
+
+	_push_history()
+
+	if global_position.y < kill_y or _touching_hazard():
+		die()
+
+
+func _process(delta: float) -> void:
+	_squash = _squash.lerp(Vector2.ONE, 1.0 - exp(-14.0 * delta))
+	_visual.scale = Vector3(facing * _squash.x, _squash.y, 1.0)
+
+
+# --- Botón de tiempo: tocar = época, mantener = eco ------------------------
+
+func _handle_time_button(delta: float) -> void:
+	if not input_enabled:
+		return
+	if Input.is_action_just_pressed("time"):
+		if not echoes_enabled:
+			try_switch_era()
+			return
+		_time_pressing = true
+		_time_held = 0.0
+	if not _time_pressing:
+		return
+	if Input.is_action_pressed("time"):
+		_time_held += delta
+		if _time_held >= HOLD_TO_RECORD and not recording and _echo_frames.is_empty():
+			_start_recording()
+	else:
+		_time_pressing = false
+		if recording:
+			_stop_recording()
+		elif _time_held < HOLD_TO_RECORD:
+			try_switch_era()
+		_echo_frames.clear()
+
+
+func _start_recording() -> void:
+	recording = true
+	_echo_frames.clear()
+	_body_mat.albedo_color = RECORD_COLOR
+	Input.vibrate_handheld(30)
+	recording_changed.emit(true)
+
+
+func _stop_recording() -> void:
+	if not recording:
+		return
+	recording = false
+	_body_mat.albedo_color = BODY_COLOR
+	recording_changed.emit(false)
+	if _echo_frames.size() > 10:
+		echo_recorded.emit(_echo_frames.duplicate())
+	# Se mantiene lleno hasta soltar el botón (evita regrabar sin querer)
+	if not Input.is_action_pressed("time"):
+		_echo_frames.clear()
+
+
+func recording_progress() -> float:
+	return float(_echo_frames.size()) / ECHO_MAX_FRAMES
+
+
+# --- Épocas ---------------------------------------------------------------
+
+func try_switch_era() -> bool:
+	var target := TimeManager.other_era()
+	var target_solid := TimeManager.bit(TimeManager.solid_layer(target))
+	if _overlaps(target_solid, false, 0.06):
+		_blocked_feedback()
+		switch_blocked.emit()
+		return false
+	TimeManager.set_era(target)
+	Input.vibrate_handheld(20)
+	era_switched.emit()
+	return true
+
+
+func _on_era_changed(_era: int) -> void:
+	_update_mask()
+
+
+func _update_mask() -> void:
+	collision_mask = TimeManager.bit(TimeManager.LAYER_SHARED) \
+		| TimeManager.bit(TimeManager.solid_layer(TimeManager.era)) \
+		| TimeManager.bit(TimeManager.LAYER_ECHO)
+
+
+func _touching_hazard() -> bool:
+	var mask := TimeManager.bit(TimeManager.LAYER_HAZARD_SHARED) \
+		| TimeManager.bit(TimeManager.hazard_layer(TimeManager.era))
+	return _overlaps(mask, true, 0.12)
+
+
+## ¿La cápsula del jugador (encogida `shrink`) toca algo en `mask`?
+func _overlaps(mask: int, areas: bool, shrink: float) -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = RADIUS - shrink
+	shape.height = HEIGHT - shrink * 2.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), global_position + Vector3(0, HEIGHT * 0.5, 0))
+	q.collision_mask = mask
+	q.collide_with_areas = areas
+	q.collide_with_bodies = not areas
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func overlaps_solid_of_current_era() -> bool:
+	return _overlaps(collision_mask & ~TimeManager.bit(TimeManager.LAYER_ECHO), false, 0.06)
+
+
+func _blocked_feedback() -> void:
+	Input.vibrate_handheld(70)
+	var t := create_tween()
+	t.tween_property(_body_mat, "albedo_color", Color(1, 0.25, 0.25), 0.05)
+	t.tween_property(_body_mat, "albedo_color", BODY_COLOR, 0.25)
+	var s := create_tween()
+	s.tween_property(_visual, "position:x", 0.12, 0.04)
+	s.tween_property(_visual, "position:x", -0.12, 0.06)
+	s.tween_property(_visual, "position:x", 0.0, 0.04)
+
+
+# --- Historial y rebobinado -------------------------------------------------
+
+func _push_history() -> void:
+	_history.append({
+		"pos": global_position,
+		"vel": velocity,
+		"era": TimeManager.era,
+		"facing": facing,
+		"safe": _is_safe_ground(),
+	})
+	if _history.size() > HISTORY_FRAMES:
+		_history.pop_front()
+
+
+## Suelo firme que no sea un eco ni esté junto a un peligro.
+func _is_safe_ground() -> bool:
+	if not is_on_floor():
+		return false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y > 0.7 and c.get_collider() is Node and (c.get_collider() as Node).is_in_group("echo"):
+			return false
+	return true
+
+
+func has_history() -> bool:
+	return not _history.is_empty()
+
+
+## Retrocede `steps` frames del historial. Devuelve false si ya no queda.
+func rewind_steps(steps: int) -> bool:
+	var snap: Dictionary = {}
+	for i in steps:
+		if _history.is_empty():
+			break
+		snap = _history.pop_back()
+	if snap.is_empty():
+		return false
+	global_position = snap["pos"]
+	velocity = snap["vel"]
+	facing = snap["facing"]
+	TimeManager.set_era(snap["era"])
+	return not _history.is_empty()
+
+
+## Frames a retroceder hasta el último suelo seguro con al menos `min_age` frames.
+## -1 si no hay ninguno.
+func frames_to_safe_point(min_age: int = 30) -> int:
+	for i in range(_history.size() - 1 - min_age, -1, -1):
+		if _history[i]["safe"]:
+			return _history.size() - i
+	return -1
+
+
+func set_rewinding(active: bool) -> void:
+	rewinding = active
+	_body_mat.albedo_color = Color(0.85, 0.75, 0.55) if active else BODY_COLOR
+	if active:
+		_visual.visible = true
+		if recording:
+			_stop_recording()
+
+
+# --- Muerte / reaparición ---------------------------------------------------
+
+func die() -> void:
+	if _dead:
+		return
+	_dead = true
+	velocity = Vector3.ZERO
+	_visual.visible = false
+	if recording:
+		_stop_recording()
+	Input.vibrate_handheld(90)
+	died.emit()
+
+
+func revive() -> void:
+	_dead = false
+	_visual.visible = true
+	_coyote = 0.0
+	_buffer = 0.0
+
+
+func respawn(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	_history.clear()
+	revive()
+	_squash = Vector2(0.7, 1.3)
+
+
+func is_dead() -> bool:
+	return _dead
