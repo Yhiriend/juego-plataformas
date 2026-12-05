@@ -1,0 +1,26 @@
+@titulo Cooperativo: abran paso a la otra
+@coop
+@coop_siguiente res://levels/w0_coop_ecos.txt
+; Stage de prueba del cooperativo (Fase 2). Jugador 1 = Presente, jugador 2 = Pasado.
+; La compañera ve tus bloques como fantasma: cada una solo pisa los de su época.
+; 1 2 3  botones del PASADO   4 5 6  botones del PRESENTE -> abren las puertas Q W E mientras se pisan.
+; Un botón solo existe en su época: la otra Lía no lo ve ni lo puede pisar (ni su eco).
+; q w e  botones compartidos (los pisa cualquiera)
+; Puerta Q: la del Pasado sube a su repisa y sostiene el botón; luego la del Presente le devuelve el favor.
+; @coop_siguiente: stage al que pasan al completar este (si no hay, se repite).
+; Puerta W: al revés. La meta G termina el stage cuando están las dos dentro.
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje
+#               Q                                     W               #
+#               Q                                     W               #
+#               Q                                     W               #
+#               Q                                     W               #
+#               Q                                   o W               #
+#               Q                                     W               #
+#               Q                                     W               #
+#             1 Q    4             o  o             5 W    2          #
+#            pppQ   nnn                            nnnW   ppp         #
+#           p   Q  n                              n   W  p            #
+#          pp   Q nn           ppnnppnnppnnp     nn   W pp            #
+#  S      ppp   Qnnn       C   ^^^^^^^^^^^^^  C nnn   Wppp        G   #
+#######################################################################
+#######################################################################

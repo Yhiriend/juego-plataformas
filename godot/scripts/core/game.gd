@@ -5,6 +5,12 @@ extends Node
 const MENU_SCENE := "res://scenes/menu.tscn"
 const SIDE_SCENE := "res://scenes/stages/side_stage.tscn"
 const TOPDOWN_SCENE := "res://scenes/stages/topdown_stage.tscn"
+const LOBBY_SCENE := "res://scenes/lobby.tscn"
+const COOP_LEVELS := [
+	{"title": "A · Abran paso a la otra", "path": "res://levels/w0_coop.txt"},
+	{"title": "B · Ecos para dos", "path": "res://levels/w0_coop_ecos.txt"},
+	{"title": "C · Sombra: guíala en la oscuridad", "path": "res://levels/w0_coop_sombra.txt"},
+]
 
 const LEVELS := [
 	{"title": "1 · Luz — Dos Épocas", "path": "res://levels/w0_prototipo.txt"},
@@ -39,6 +45,10 @@ func goto_level(path: String) -> void:
 
 func goto_menu() -> void:
 	get_tree().change_scene_to_file.call_deferred(MENU_SCENE)
+
+
+func goto_lobby() -> void:
+	get_tree().change_scene_to_file.call_deferred(LOBBY_SCENE)
 
 
 ## Lee las directivas "@clave valor" de un archivo de nivel.

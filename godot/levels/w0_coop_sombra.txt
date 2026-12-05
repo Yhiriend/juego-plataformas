@@ -1,0 +1,21 @@
+@modo topdown
+@coop
+@titulo Guíala en la oscuridad
+; Stage de sombra COOPERATIVO. Columna = X, fila = Z (arriba = fondo).
+; Lía del PRESENTE: lleva el farol (halo = Pasado alrededor; toque = destello). Ve muy poco.
+; Lía del PASADO (guía): ve la cueva iluminada, las sombras tenues y la luz de su compañera.
+;   Avisa con señales (botón) y enciende los faroles apagados acercándose a ellos.
+; #  muro   p  muro del PASADO   n  muro del PRESENTE   _  vacío   =  puente del PASADO
+; %  suelo falso: en el Presente se hundió (parece suelo); en el Pasado está entero
+; L  farol   l  farol apagado (lo enciende la guía)   E  sombra   S inicio   G meta   o engranaje
+########################################
+#     no  #%%%%%%%%%%%%# ___E____ n    #
+# L   n l #%%%%%%%E%%%%#l________ n o  #
+#     nnnn#%%    %%%%%%# ________ n    #
+#          %% %% l%%%%%  ======== n    #
+# S           %% %%      ======== n  G #
+#          %%%%% %% %%%  ======== n    #
+#         #%%%%%o   %%%# ________ n    #
+#         #%%%%%%%%%%%%# ________ n  L #
+#         #%%%%%%%%%%%%# ____E___ n    #
+########################################

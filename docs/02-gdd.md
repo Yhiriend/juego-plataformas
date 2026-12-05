@@ -126,6 +126,10 @@ Cada mundo tiene **6 a 8 stages y un jefe**, más **caras B** desbloqueables. Ca
 - **Sincronización:**
   - `MultiplayerSynchronizer` para la posición de los personajes.
   - RPCs fiables para los eventos de causalidad, como "semilla plantada", "palanca activada" o "cambio de época del rival".
+- **Implementado en la Fase 2** (ver `CONTINUAR.md`):
+  - Cada teléfono simula a su propia Lía y envía la posición por RPC no fiable a 30 Hz, en lugar de usar `MultiplayerSynchronizer`. Así el control táctil no tiene retraso.
+  - El anfitrión es autoritativo en el inicio, el reinicio y la meta.
+  - El código de sala lleva el último octeto de la IP del anfitrión, como alternativa si el broadcast no llega.
 - **Futuro:** Bluetooth requiere plugins nativos por plataforma, así que queda fuera del MVP. Si se quiere online más adelante, se puede añadir WebRTC o un relay.
 
 ---

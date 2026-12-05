@@ -32,6 +32,13 @@ var hud: HUD
 var touch: Control
 var echo: Echo
 var directives := {}
+var coop := false               # cooperativo entre 2 teléfonos (ver core/net.gd)
+var partner: RemotePlayer
+var partner_echo: Echo
+var _partner_last := Vector3.INF   # última posición conocida de la compañera
+var _ping_pos := Vector3.ZERO      # última señal de la compañera (para la flecha del borde)
+var _ping_t := 0.0                 # segundos que sigue visible la flecha
+const PING_MARKER_TIME := 2.5
 
 var checkpoint_pos: Vector3
 var checkpoint_era: int = TimeManager.Era.PRESENT
@@ -48,7 +55,9 @@ func _ready() -> void:
 	if Game.level_path != "":
 		level_path = Game.level_path
 	directives = Game.read_directives(level_path)
-	TimeManager.set_era(TimeManager.Era.PRESENT)
+	coop = Net.is_coop()
+	TimeManager.set_era(Net.my_era() if coop else TimeManager.Era.PRESENT)
+	checkpoint_era = TimeManager.era
 	_build_environment()
 
 	level = LevelBuilder.new()
@@ -63,6 +72,7 @@ func _ready() -> void:
 
 	player = Player.new()
 	player.echoes_enabled = directives.has("ecos")
+	player.coop = coop
 	add_child(player)
 	player.global_position = level.spawn
 	player.died.connect(_on_player_died)
@@ -88,10 +98,21 @@ func _ready() -> void:
 
 	TimeManager.era_changed.connect(_on_era_changed)
 	_on_era_changed(TimeManager.era, false)
+	if coop:
+		_setup_coop()
 	hud.fade_in()
 
 
-func _physics_process(_delta: float) -> void:
+func _exit_tree() -> void:
+	if Net.stage == self:
+		Net.stage = null
+
+
+func _physics_process(delta: float) -> void:
+	if coop:
+		var flags := (RemotePlayer.FLAG_DEAD if player.is_dead() and _death_rewind_left <= 0 else 0) \
+			| (RemotePlayer.FLAG_REWINDING if player.rewinding else 0)
+		Net.send_state(delta, player.global_position, player.facing, flags)
 	# Rebobinado tras morir: vuelve al último suelo seguro
 	if _death_rewind_left > 0:
 		var steps := mini(DEATH_REWIND_SPEED, _death_rewind_left)
@@ -124,20 +145,29 @@ func _end_rewind() -> void:
 
 
 func _process(delta: float) -> void:
-	if not finished:
+	if not finished and not hud.dialog_open():
 		elapsed += delta
 	hud.update_stats(TimeManager.era_name(), gears, deaths, elapsed)
 	hud.set_recording(player.recording, player.recording_progress())
 
 	if Input.is_action_just_pressed("menu"):
+		if coop and Net.lost:
+			Net.abandon()
+		elif coop:
+			Net.leave()
 		Game.goto_menu()
 		return
 	if Input.is_action_just_pressed("restart"):
 		_restart()
 		return
 	if finished and (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("time")):
-		_restart()
+		if coop:
+			Net.request_continue()   # siguiente stage coop (o repetir)
+		else:
+			_restart()
 		return
+	if coop:
+		_update_partner_marker(delta)
 
 	if _cam_locked:
 		return
@@ -152,7 +182,10 @@ func _process(delta: float) -> void:
 
 
 func _restart() -> void:
-	get_tree().reload_current_scene()
+	if coop:
+		Net.request_restart()   # el anfitrión reinicia a las dos
+	else:
+		get_tree().reload_current_scene()
 
 
 # --- Ambiente -----------------------------------------------------------
@@ -211,8 +244,10 @@ func _on_era_changed(era: int, animate := true) -> void:
 
 # --- Eventos de juego -----------------------------------------------------
 
-func _on_gear() -> void:
+func _on_gear(index: int) -> void:
 	gears += 1
+	if coop:
+		Net.send_gear(index)
 
 
 func _on_checkpoint(pos: Vector3) -> void:
@@ -221,10 +256,19 @@ func _on_checkpoint(pos: Vector3) -> void:
 
 
 func _on_echo_recorded(frames: Array) -> void:
+	_set_own_echo(frames)
+	if coop:
+		Net.send_echo(frames)
+
+
+func _set_own_echo(frames: Array) -> void:
 	if is_instance_valid(echo):
 		echo.queue_free()
 	echo = Echo.new()
-	echo.setup(frames)
+	if coop:
+		echo.setup(frames, RemotePlayer.ERA_COLOR[TimeManager.era].lerp(Color.WHITE, 0.25), TimeManager.era)
+	else:
+		echo.setup(frames, Echo.COLOR, TimeManager.era)
 	add_child(echo)
 
 
@@ -265,6 +309,11 @@ func _death_burst(pos: Vector3) -> void:
 func _on_goal() -> void:
 	if finished:
 		return
+	if coop:
+		# Termina cuando están las dos (lo decide el anfitrión)
+		Net.send_goal(true)
+		hud.set_status("Esperando a tu compañera en la meta…", Color(1.0, 0.85, 0.5))
+		return
 	finished = true
 	player.input_enabled = false
 	hud.show_results(elapsed, deaths, gears)
@@ -272,7 +321,7 @@ func _on_goal() -> void:
 
 ## Entrada a cueva: la cámara sube y gira hasta quedar cenital, y carga el stage top-down.
 func _on_cave() -> void:
-	if finished or not directives.has("siguiente"):
+	if finished or coop or not directives.has("siguiente"):
 		return
 	finished = true
 	player.input_enabled = false
@@ -286,3 +335,237 @@ func _on_cave() -> void:
 	hud.fade_out(1.4)
 	await t.finished
 	Game.goto_level(directives["siguiente"])
+
+
+# --- Cooperativo -------------------------------------------------------------
+
+func _setup_coop() -> void:
+	Net.stage = self
+	partner = RemotePlayer.new()
+	partner.era = Net.partner_era()
+	add_child(partner)
+	level.partner = partner
+	level.plate_mask_changed.connect(Net.send_plates)
+	level.goal_left.connect(_on_goal_left)
+	player.pinged.connect(_on_ping)
+	Net.partner_lost.connect(_on_partner_lost)
+	Net.partner_back.connect(_on_partner_back)
+	Net.connection_lost.connect(_on_connection_lost)
+	Net.room_closed.connect(_on_room_closed)
+	Net.rejoin_failed.connect(_on_rejoin_failed)
+	if not directives.has("titulo"):
+		hud.set_title("Cooperativo")
+	hud.set_role("Eres la Lía del %s · ⌛ = señal" % TimeManager.era_name(), RemotePlayer.ERA_COLOR[TimeManager.era])
+	if not Net.resume.is_empty():
+		_apply_resume(Net.resume, true)   # volvió a la sala: continúa donde estaba
+		Net.resume = {}
+	if Net.is_host() and not Net.partner_ready:
+		_on_partner_lost(false)   # reinició sin compañera: la sigue esperando
+
+
+func _on_goal_left() -> void:
+	if coop and not finished:
+		Net.send_goal(false)
+		hud.set_status("", Color.WHITE)
+
+
+func _on_ping() -> void:
+	_ring_fx(player.global_position, RemotePlayer.ERA_COLOR[TimeManager.era])
+	Net.send_ping(player.global_position)
+
+
+func _ring_fx(pos: Vector3, c: Color) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.9
+	tm.outer_radius = 1.0
+	ring.mesh = tm
+	ring.rotation.x = deg_to_rad(90)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = m
+	add_child(ring)
+	ring.global_position = pos + Vector3(0, Player.HEIGHT * 0.5, 0.5)
+	ring.scale = Vector3.ONE * 0.3
+	var t := ring.create_tween().set_parallel(true)
+	t.tween_property(ring, "scale", Vector3.ONE * 2.8, 0.7).set_ease(Tween.EASE_OUT)
+	t.tween_property(m, "albedo_color:a", 0.0, 0.7)
+	t.chain().tween_callback(ring.queue_free)
+
+
+## Las Lías no se ven entre sí: la flecha del borde solo aparece unos segundos cuando
+## llega una señal desde fuera de cámara, apuntando a donde se envió.
+func _update_partner_marker(delta: float) -> void:
+	_ping_t -= delta
+	if _ping_t <= 0.0:
+		hud.set_partner_marker(false, Vector2.ZERO, Color.WHITE)
+		return
+	var p := _ping_pos + Vector3(0, Player.HEIGHT * 0.5, 0)
+	# Profundidad respecto a la cámara (unproject falla en el plano de la cámara)
+	if -camera.global_transform.basis.z.dot(p - camera.global_position) < 0.5:
+		hud.set_partner_marker(false, Vector2.ZERO, Color.WHITE)
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var sp := camera.unproject_position(p)
+	var on_screen := sp.x > 0 and sp.x < vp.x and sp.y > 0 and sp.y < vp.y
+	var center := vp * 0.5
+	var dir := sp - center
+	# Pegado al borde, en la franja libre de HUD y botones táctiles
+	var margin := 64.0
+	var edge := Vector2(clampf(sp.x, margin, vp.x - margin), clampf(sp.y, 150.0, vp.y * 0.62))
+	hud.set_partner_marker(not on_screen, edge, RemotePlayer.ERA_COLOR[partner.era], dir)
+
+
+func on_partner_state(pos: Vector3, f: float, flags: int, _extra := 0.0) -> void:
+	if partner:
+		partner.apply_state(pos, f, flags)
+
+
+func on_partner_plates(mask: int) -> void:
+	level.set_remote_plates(mask)
+
+
+func on_partner_gear(index: int) -> void:
+	if level.remove_gear(index):
+		gears += 1
+
+
+func on_partner_ping(pos: Vector3) -> void:
+	_ring_fx(pos, RemotePlayer.ERA_COLOR[Net.partner_era()])
+	_ping_pos = pos
+	_ping_t = PING_MARKER_TIME
+	Input.vibrate_handheld(40)
+
+
+func on_coop_finished() -> void:
+	if finished:
+		return
+	finished = true
+	player.input_enabled = false
+	hud.set_status("", Color.WHITE)
+	hud.show_results(elapsed, deaths, gears, "Salta para continuar" if next_coop_level() != "" else "Salta para repetir")
+
+
+func next_coop_level() -> String:
+	return directives.get("coop_siguiente", "")
+
+
+## Eco de la compañera: se reproduce aquí (pisa botones y sirve de plataforma).
+func on_partner_echo(frames: Array) -> void:
+	if frames.size() < 2:
+		return
+	if is_instance_valid(partner_echo):
+		partner_echo.queue_free()
+	partner_echo = Echo.new()
+	partner_echo.setup(frames, RemotePlayer.ERA_COLOR[Net.partner_era()].lerp(Color.WHITE, 0.25), Net.partner_era())
+	add_child(partner_echo)
+
+
+# --- Desconexiones (la sala sigue abierta en el anfitrión) ------------------------
+
+## Estado que el anfitrión manda a la invitada cuando vuelve.
+func resume_data() -> Dictionary:
+	return {
+		"pos": partner.feet() if partner.has_state else (_partner_last if _partner_last != Vector3.INF else level.spawn),
+		"gears": level.collected_gears(),
+		"count": gears,
+		"elapsed": elapsed,
+		"plates": level._local_mask,
+		"echo_host": Net.pack_frames(echo.frames) if is_instance_valid(echo) else {},
+		"echo_guest": Net.pack_frames(partner_echo.frames) if is_instance_valid(partner_echo) else {},
+	}
+
+
+## Invitada: aplica el estado del anfitrión. `move` = recolocarse (stage recién cargado).
+func _apply_resume(data: Dictionary, move: bool) -> void:
+	for i in data.get("gears", []):
+		level.remove_gear(int(i))
+	gears = int(data.get("count", gears))
+	elapsed = maxf(elapsed, float(data.get("elapsed", 0.0)))
+	level.set_remote_plates(int(data.get("plates", 0)))
+	if move:
+		var pos: Vector3 = data.get("pos", level.spawn)
+		player.respawn(pos)
+		_cam_focus = pos + Vector3(0, 1.8, 0)
+		# Recupera los ecos: el suyo (lo guardaba el anfitrión) y el del anfitrión
+		var mine := Net.unpack_frames(data.get("echo_guest", {}))
+		if mine.size() > 1:
+			_set_own_echo(mine)
+	on_partner_echo(Net.unpack_frames(data.get("echo_host", {})))
+
+
+func _wait_partner_ui() -> void:
+	if partner.has_state:
+		_partner_last = partner.feet()
+	partner.has_state = false
+	partner.visible = false
+	level.set_remote_plates(0)
+	player.input_enabled = false
+
+
+func _resume_ui() -> void:
+	hud.hide_dialog()
+	if not finished:
+		player.input_enabled = true
+	Net.send_plates(level._local_mask)
+
+
+## Anfitrión: la invitada se fue. La sala sigue abierta y la espera.
+func _on_partner_lost(on_purpose: bool) -> void:
+	_wait_partner_ui()
+	var what := "salió de la partida" if on_purpose else "se desconectó"
+	hud.show_dialog("%s %s.
+Esperando a que vuelva a conectarse…
+
+Código de sala: %s" % [Net.partner_name(), what, Net.code],
+		[["Salir al menú", _leave_to_menu]])
+
+
+func _on_partner_back() -> void:
+	_resume_ui()
+	hud.set_status("%s volvió" % Net.partner_name(), Color(0.6, 1.0, 0.7))
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		if is_instance_valid(hud):
+			hud.set_status("", Color.WHITE))
+
+
+## Invitada: se cortó la conexión. Puede volver mientras la sala siga abierta.
+func _on_connection_lost() -> void:
+	_wait_partner_ui()
+	hud.show_dialog("Se perdió la conexión con la sala.",
+		[["Volver a la partida", _rejoin], ["Salir al menú", _abandon_to_menu]])
+
+
+func _rejoin() -> void:
+	hud.show_dialog("Volviendo a la sala %s…" % Net.code, [["Salir al menú", _abandon_to_menu]])
+	Net.rejoin()
+
+
+func on_rejoined(data: Dictionary) -> void:
+	_apply_resume(data, false)
+	_resume_ui()
+	if is_instance_valid(echo):
+		Net.send_echo(echo.frames)   # pudo grabar uno mientras estaba sin conexión
+
+
+func _on_rejoin_failed(msg: String) -> void:
+	hud.show_dialog(msg, [["Reintentar", _rejoin], ["Salir al menú", _abandon_to_menu]])
+
+
+func _on_room_closed() -> void:
+	_wait_partner_ui()
+	coop = false
+	hud.show_dialog("La Lía del %s cerró la sala." % TimeManager.era_name(partner.era).capitalize(), [["Menú", Game.goto_menu]])
+
+
+func _leave_to_menu() -> void:
+	Net.leave()
+	Game.goto_menu()
+
+
+## Sin conexión no hay a quién despedirse; se conserva la sala para volver desde el lobby.
+func _abandon_to_menu() -> void:
+	Net.abandon()
+	Game.goto_menu()

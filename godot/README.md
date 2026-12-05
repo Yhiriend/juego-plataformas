@@ -3,11 +3,18 @@
 Prototipo con cubos grises de las mecánicas principales:
 - **Fase 0:** el movimiento y el cambio de época.
 - **Fase 1:** los Ecos, el rebobinado, la Linterna del Tiempo y el stage top-down.
+- **Fase 2:** cooperativo entre 2 teléfonos en la misma Wi-Fi.
 
-Al abrir el juego, el menú tiene 3 stages de prueba:
+Al abrir el juego, el menú tiene 3 stages de prueba y el cooperativo:
 1. **Luz — Dos Épocas** (`levels/w0_prototipo.txt`)
 2. **Ecos** (`levels/w0_ecos.txt`): botones, puertas y el eco como plataforma.
 3. **Sombra** (`levels/w0_sombra_entrada.txt` → `levels/w0_sombra.txt`): entras a una cueva y la cámara pasa a vista cenital, con linterna y sombras.
+4. **Cooperativo** (`levels/w0_coop.txt`):
+   - Un teléfono crea la partida y es la Lía del Presente; el otro se une con el código de 4 dígitos y es la del Pasado.
+   - Cada una solo pisa los bloques de su época y deben sostenerse los botones para abrir las puertas.
+   - En coop, tocar ⌛ manda una señal a la compañera. En los stages con `@ecos`, mantenerlo graba un eco que también existe en el teléfono de la compañera.
+   - El anfitrión elige el stage: `w0_coop` (puertas con relevo), `w0_coop_ecos` (ecos para dos) o `w0_coop_sombra`.
+   - En `w0_coop_sombra`, la Lía del Presente lleva el farol a oscuras. La del Pasado es la guía: ve la cueva iluminada y el suelo falso, avisa con señales y enciende los faroles apagados.
 
 ## Abrir y jugar en la Mac
 1. Abre Godot (`/Applications/Godot.app`), elige **Importar** y selecciona `godot/project.godot`.
@@ -22,6 +29,8 @@ Al abrir el juego, el menú tiene 3 stages de prueba:
    - Con el ratón puedes probar los controles táctiles, porque los clics emulan toques.
 
 ## Instalar en Android
+**Lo más cómodo:** desde la raíz del repo, `GODOT=/ruta/a/godot tools/android.sh` exporta el APK firmado con la keystore compartida (`android/debug.keystore`), lo instala y lo abre.
+
 1. En el teléfono, activa las **Opciones de desarrollador** y la **Depuración USB**, y conéctalo por cable.
 2. Exporta e instala el APK:
    ```bash
@@ -70,12 +79,18 @@ Los niveles son archivos de texto en `levels/`; la leyenda está al principio de
 | `C` | Checkpoint |
 | `G` | Meta |
 | `o` | Engranaje |
+| `q w e` | Botón compartido: abre la puerta `Q W E` mientras alguien lo pisa |
+| `1 2 3` | Botón del **Pasado**: solo existe y se pisa en el Pasado (abre `Q W E`) |
+| `4 5 6` | Botón del **Presente**: solo existe y se pisa en el Presente (abre `Q W E`) |
+| `Q W E` | Puertas (compartidas) |
 
 Las directivas al principio del archivo configuran el stage:
 - `@titulo <texto>`: título que aparece al empezar.
 - `@ecos`: permite grabar ecos.
 - `@siguiente <ruta>`: stage al que lleva la cueva `M`.
-- `@modo topdown`: stage con vista cenital (tiene su propia leyenda: `n p _ = L E`).
+- `@modo topdown`: stage con vista cenital, con su propia leyenda: `n p _ = L E` y, para el coop, `%` (suelo falso) y `l` (farol apagado).
+- `@coop`: stage pensado para el cooperativo. Es informativo: lo que aparece en el lobby es la lista `Game.COOP_LEVELS`.
+- `@coop_siguiente <ruta>`: stage coop al que se pasa al completar este.
 
 Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/core/game.gd`.
 
@@ -83,14 +98,16 @@ Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/c
 ```
 scripts/core/time_manager.gd   época actual y capas de física
 scripts/core/game.gd           mapa de entradas (teclado y mando)
+scripts/core/net.gd            cooperativo: lobby ENet, código de sala, broadcast, RPCs
 scripts/player/player.gd       movimiento lateral, épocas, grabación de ecos, historial para rebobinar
 scripts/player/echo.gd         eco que repite la grabación (plataforma, pisa botones)
+scripts/player/remote_player.gd  posición de la compañera en el cooperativo (invisible: las Lías no se ven)
 scripts/player/topdown_player.gd  Lía cenital con el halo de la Luz del Tiempo
 scripts/enemies/shadow.gd      sombra: persigue en la oscuridad, huye de la luz
 scripts/stage/topdown_stage.gd stage de sombra: luz, muros y puentes de época, faroles
 scripts/stage/level_builder.gd construye el nivel desde el .txt
 scripts/stage/stage.gd         cámara, ambiente por época, checkpoints, meta
-scripts/ui/                    HUD y controles táctiles
+scripts/ui/                    HUD, controles táctiles, menú y lobby del cooperativo
 ```
 
 ## Ajustes de movimiento

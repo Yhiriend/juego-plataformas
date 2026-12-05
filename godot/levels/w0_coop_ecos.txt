@@ -1,0 +1,26 @@
+@titulo Ecos para dos: grábate para ayudar a tu compañera
+@ecos
+@coop
+@coop_siguiente res://levels/w0_coop_sombra.txt
+; Stage cooperativo con ecos (Fase 2). Mantén ⌛ para grabar un eco; tocarlo manda una señal.
+; Tu eco también existe en el teléfono de tu compañera: pisa botones y le sirve de plataforma.
+; 1 2 3  botones del PASADO   4 5 6  botones del PRESENTE (abren Q W E). Solo existen en su época.
+; 1) Un solo botón del PRESENTE (4) ante la puerta Q: quien lo pisa no puede pasar.
+;    Que lo sostenga un eco de la Lía del Presente (el eco del Pasado no lo pisa).
+; 2) Muro alto: la del Pasado graba un eco quieto sobre su pedestal (p) junto al muro.
+;    Las dos se suben a ese eco (la del Presente desde su escalón n) y saltan el muro.
+; #  compartido   p  PASADO   n  PRESENTE   S inicio   C checkpoint   G meta   o engranaje
+#            Q                                 #
+#            Q                                 #
+#            Q                                 #
+#            Q               o                 #
+#            Q                                 #
+#            Q                                 #
+#            Q              ###                #
+#            Q              ###                #
+#            Q     o        ###                #
+#            Q              ###                #
+#            Q           ppp###                #
+#  S    4    Q   C      nppp###           G    #
+################################################
+################################################

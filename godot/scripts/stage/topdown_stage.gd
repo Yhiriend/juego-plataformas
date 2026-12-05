@@ -6,8 +6,15 @@ extends Node3D
 ##   #  muro            p  muro del Pasado (sólido solo si lo iluminas)
 ##   n  muro del Presente (desaparece al iluminarlo)
 ##   _  vacío           =  puente del Pasado sobre el vacío (solo existe iluminado)
+##   %  suelo falso: en el Presente se hundió (parece suelo y se cae); en el Pasado está entero
 ##   L  farol (recarga la linterna, checkpoint, ahuyenta sombras)
+##   l  farol apagado: solo lo enciende la guía (cooperativo), desde el Pasado
 ##   E  sombra          S  inicio   G  meta   o  engranaje
+##
+## Cooperativo (2 teléfonos): la Lía del PRESENTE lleva el farol y juega como en solo. La del
+## PASADO es la GUÍA: ve la cueva iluminada (su época), las sombras tenues, la luz del farol
+## de su compañera (no a ella) y el suelo falso agrietado. Guía con señales y enciende los
+## faroles apagados. Las sombras las simula el teléfono del farol.
 
 const HUD := preload("res://scripts/ui/hud.gd")
 const TouchControls := preload("res://scripts/ui/touch_controls.gd")
@@ -18,6 +25,8 @@ const COL_WALL := Color(0.22, 0.22, 0.27)
 const COL_FLOOR := Color(0.16, 0.15, 0.17)
 const COL_PAST := Color(0.93, 0.66, 0.30)
 const COL_PRESENT := Color(0.38, 0.52, 0.72)
+const SHADOW_RATE := 1.0 / 15.0
+const PING_MARKER_TIME := 2.5
 
 var level_path := ""
 var directives := {}
@@ -26,7 +35,7 @@ var player: TopDownPlayer
 var camera: Camera3D
 var hud: HUD
 var shadows: Array[Shadow] = []
-var lamps: Array[Vector3] = []
+var lamps: Array[Vector3] = []     # faroles encendidos
 
 var spawn := Vector3.ZERO
 var checkpoint := Vector3.ZERO
@@ -36,20 +45,37 @@ var deaths := 0
 var elapsed := 0.0
 var finished := false
 
+# Cooperativo
+var coop := false
+var guide := false                 # este teléfono es la guía (Lía del Pasado)
+var _partner_pos := Vector3.INF    # última posición conocida de la compañera
+var _partner_halo := 0.0
+var _partner_light: Node3D         # guía: la luz del farol de la compañera
+var _partner_disc: MeshInstance3D
+var _partner_glow: OmniLight3D
+var _ping_pos := Vector3.ZERO
+var _ping_t := 0.0
+var _shadow_t := 0.0
+
 var _era_cells: Array[Dictionary] = []
 var _spin: Array[Node3D] = []
 var _mats := {}
+var _gear_nodes: Array = []        # índice -> {holder, area} (null si recogido)
+var _dark_lamps: Array = []        # índice -> {c, light, mat, lit}
 
 
 func _ready() -> void:
 	level_path = Game.level_path if Game.level_path != "" else "res://levels/w0_sombra.txt"
 	directives = Game.read_directives(level_path)
 	grid = Game.read_map(level_path)
-	TimeManager.set_era(TimeManager.Era.PRESENT)
+	coop = Net.is_coop()
+	guide = coop and Net.my_era() == TimeManager.Era.PAST
+	TimeManager.set_era(Net.my_era() if coop else TimeManager.Era.PRESENT)
 	_build_environment()
 	_build_level()
 
 	player = TopDownPlayer.new()
+	player.guide = guide
 	add_child(player)
 	player.global_position = spawn
 	player.died.connect(_on_player_died)
@@ -74,7 +100,14 @@ func _ready() -> void:
 	var touch := TouchControls.new()
 	tl.add_child(touch)
 	touch.set_topdown(true)
+	if coop:
+		_setup_coop()
 	hud.fade_in(0.8)
+
+
+func _exit_tree() -> void:
+	if Net.stage == self:
+		Net.stage = null
 
 
 # --- Construcción -------------------------------------------------------------
@@ -114,11 +147,17 @@ func _build_level() -> void:
 					_era_wall(c, ch, col, row)
 				"=":
 					_bridge(c, col, row)
+				"%":
+					if guide:
+						_cracked_floor(c)
 				"L":
 					_lamp(c)
+				"l":
+					_dark_lamp(c)
 				"E":
 					var s := Shadow.new()
 					s.stage = self
+					s.puppet = guide
 					add_child(s)
 					s.global_position = c
 					s.home = c
@@ -130,6 +169,8 @@ func _build_level() -> void:
 				"o":
 					_gear(c)
 			col += 1
+	if guide:
+		_apply_past_view()
 
 
 func _mat(key: String, c: Color) -> StandardMaterial3D:
@@ -198,6 +239,34 @@ func _bridge(c: Vector3, col: int, row: int) -> void:
 	_era_cells.append({"type": "=", "center": c, "mesh": mi, "active": false, "col": col, "row": row})
 
 
+## Guía: el suelo que en el Presente se hundió se ve agrietado.
+func _cracked_floor(c: Vector3) -> void:
+	var m := _mat("crack", Color(0.75, 0.2, 0.15))
+	for i in 2:
+		var mi := _box(c + Vector3(0, 0.01, 0), Vector3(0.9, 0.02, 0.1), m)
+		mi.rotation.y = deg_to_rad(45 + 90 * i)
+
+
+## Guía: en el Pasado los muros del Pasado existen, los del Presente aún no, y los puentes
+## están en pie. No cambia con la luz.
+func _apply_past_view() -> void:
+	for e in _era_cells:
+		var mi: MeshInstance3D = e["mesh"]
+		match e["type"]:
+			"=":
+				e["active"] = true
+				mi.visible = true
+			"p":
+				e["active"] = true
+				(e["shape"] as CollisionShape3D).disabled = false
+				mi.visible = true
+			"n":
+				e["active"] = false
+				(e["shape"] as CollisionShape3D).disabled = true
+				mi.visible = true
+				mi.material_override = e["ghost"]
+
+
 func _lamp(c: Vector3) -> void:
 	lamps.append(c)
 	_box(c + Vector3(0, 0.8, 0), Vector3(0.15, 1.6, 0.15), _mat("wall", COL_WALL))
@@ -212,6 +281,47 @@ func _lamp(c: Vector3) -> void:
 	light.light_energy = 1.6
 	light.light_color = Color(1.0, 0.75, 0.45)
 	add_child(light)
+
+
+## Farol apagado: no alumbra hasta que la guía lo enciende (en solo se queda apagado).
+func _dark_lamp(c: Vector3) -> void:
+	_box(c + Vector3(0, 0.8, 0), Vector3(0.15, 1.6, 0.15), _mat("wall", COL_WALL))
+	var head := StandardMaterial3D.new()
+	head.albedo_color = Color(0.25, 0.22, 0.2)
+	_box(c + Vector3(0, 1.75, 0), Vector3(0.35, 0.35, 0.35), head)
+	var light := OmniLight3D.new()
+	light.position = c + Vector3(0, 2.0, 0)
+	light.omni_range = LAMP_RADIUS + 1.2
+	light.light_energy = 1.6
+	light.light_color = Color(1.0, 0.75, 0.45)
+	light.visible = false
+	add_child(light)
+	_dark_lamps.append({"c": c, "light": light, "mat": head, "lit": false})
+
+
+func _light_lamp(index: int, announce: bool) -> void:
+	if index < 0 or index >= _dark_lamps.size() or _dark_lamps[index]["lit"]:
+		return
+	var d: Dictionary = _dark_lamps[index]
+	d["lit"] = true
+	lamps.append(d["c"])
+	(d["light"] as OmniLight3D).visible = true
+	var m: StandardMaterial3D = d["mat"]
+	m.albedo_color = Color(1.0, 0.8, 0.45)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.7, 0.3) * 1.5
+	_ring_fx(d["c"], Color(1.0, 0.8, 0.45))
+	if announce:
+		Net.send_lamp(index)
+		Input.vibrate_handheld(30)
+
+
+func lit_lamps() -> Array:
+	var out := []
+	for i in _dark_lamps.size():
+		if _dark_lamps[i]["lit"]:
+			out.append(i)
+	return out
 
 
 func _goal(c: Vector3) -> void:
@@ -241,9 +351,13 @@ func _goal(c: Vector3) -> void:
 	area.body_entered.connect(func(b: Node3D) -> void:
 		if b is TopDownPlayer:
 			_on_goal())
+	area.body_exited.connect(func(b: Node3D) -> void:
+		if b is TopDownPlayer:
+			_on_goal_left())
 
 
 func _gear(c: Vector3) -> void:
+	var index := gears_total
 	gears_total += 1
 	var holder := Node3D.new()
 	holder.position = c + Vector3(0, 0.8, 0)
@@ -264,11 +378,22 @@ func _gear(c: Vector3) -> void:
 	holder.add_child(mi)
 	_spin.append(holder)
 	var area := _trigger(c, 0.5)
+	_gear_nodes.append({"holder": holder, "area": area})
 	area.body_entered.connect(func(b: Node3D) -> void:
-		if b is TopDownPlayer:
+		if b is TopDownPlayer and _remove_gear(index):
 			gears += 1
-			holder.queue_free()
-			area.queue_free())
+			if coop:
+				Net.send_gear(index))
+
+
+func _remove_gear(index: int) -> bool:
+	if index < 0 or index >= _gear_nodes.size() or _gear_nodes[index] == null:
+		return false
+	var g: Dictionary = _gear_nodes[index]
+	_gear_nodes[index] = null
+	(g["holder"] as Node3D).queue_free()
+	(g["area"] as Area3D).queue_free()
+	return true
 
 
 func _trigger(c: Vector3, r: float) -> Area3D:
@@ -294,13 +419,20 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color(0.25, 0.3, 0.5)
 	env.ambient_light_energy = 0.12
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-60, 20, 0)
 	moon.light_color = Color(0.5, 0.6, 1.0)
 	moon.light_energy = 0.12
+	if guide:
+		# El Pasado: la cueva estaba habitada e iluminada
+		env.background_color = Color(0.12, 0.08, 0.05)
+		env.ambient_light_color = Color(1.0, 0.82, 0.6)
+		env.ambient_light_energy = 0.75
+		moon.light_color = Color(1.0, 0.85, 0.6)
+		moon.light_energy = 0.6
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
 	add_child(moon)
 
 
@@ -341,6 +473,8 @@ func _player_overlaps_cell(c: Vector3) -> bool:
 
 
 func _update_era_cells() -> void:
+	if guide:
+		return   # el Pasado no cambia con la luz
 	for e in _era_cells:
 		var lit := is_lit(e["center"])
 		var mi: MeshInstance3D = e["mesh"]
@@ -375,42 +509,83 @@ func _bridge_active_at(col: int, row: int) -> bool:
 
 # --- Bucle ----------------------------------------------------------------------
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_update_era_cells()
+	if coop:
+		_coop_tick(delta)
 	if player.is_dead() or finished:
 		return
-	# Vacío: caer si no hay suelo (o el puente no está iluminado)
+	# Vacío: caer si no hay suelo (o el puente no está iluminado, o el suelo se hundió)
 	var col := roundi(player.global_position.x)
 	var row := roundi(player.global_position.z)
 	var ch := _cell(col, row)
-	if ch == "_" or (ch == "=" and not _bridge_active_at(col, row)):
+	if ch == "_" or (ch == "=" and not _bridge_active_at(col, row)) or (ch == "%" and not guide):
 		player.die()
 		return
+	# Guía: enciende los faroles apagados al acercarse
+	if guide:
+		for i in _dark_lamps.size():
+			var c: Vector3 = _dark_lamps[i]["c"]
+			if not _dark_lamps[i]["lit"] and Vector2(player.global_position.x - c.x, player.global_position.z - c.z).length() < 1.4:
+				_light_lamp(i, true)
 	# Faroles: recargan y sirven de checkpoint
 	for l in lamps:
 		if Vector2(player.global_position.x - l.x, player.global_position.z - l.z).length() < 1.4:
 			player.recharge()
-			checkpoint = Vector3(l.x, 0, l.z + 1.0)
+			checkpoint = _safe_spot(l)
 
 
 func _process(delta: float) -> void:
 	for n in _spin:
 		if is_instance_valid(n):
 			n.rotate_y(delta * 2.0)
-	if not finished:
+	if not finished and not hud.dialog_open():
 		elapsed += delta
 	hud.update_stats("", gears, deaths, elapsed)
-	hud.set_energy(player.energy / TopDownPlayer.ENERGY_MAX, player.holding)
+	if not guide:
+		hud.set_energy(player.energy / TopDownPlayer.ENERGY_MAX, player.holding)
 
 	if Input.is_action_just_pressed("menu"):
+		if coop and Net.lost:
+			Net.abandon()
+		elif coop:
+			Net.leave()
 		Game.goto_menu()
 		return
-	if Input.is_action_just_pressed("restart") or (finished and Input.is_action_just_pressed("time")):
-		get_tree().reload_current_scene()
+	if Input.is_action_just_pressed("restart"):
+		_restart()
 		return
+	if finished and Input.is_action_just_pressed("time"):
+		if coop:
+			Net.request_continue()
+		else:
+			_restart()
+		return
+	if coop:
+		_update_partner_marker(delta)
+		_update_partner_light(delta)
 	_update_camera(1.0 - exp(-5.0 * delta))
+
+
+func _restart() -> void:
+	if coop:
+		Net.request_restart()
+	else:
+		get_tree().reload_current_scene()
+
+
+## Celda segura junto a un farol para reaparecer (no muro, vacío ni suelo falso).
+func _safe_spot(l: Vector3) -> Vector3:
+	var col := roundi(l.x)
+	var row := roundi(l.z)
+	for o in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 0),
+			Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		var ch := _cell(col + o.x, row + o.y)
+		if not "#pn_=%".contains(ch):
+			return Vector3(col + o.x, 0, row + o.y)
+	return Vector3(l.x, 0, l.z)
 
 
 func _update_camera(w: float) -> void:
@@ -432,13 +607,301 @@ func _on_player_died() -> void:
 	await get_tree().create_timer(0.45).timeout
 	hud.fade_in(0.3)
 	player.respawn(checkpoint)
-	for s in shadows:
-		s.reset()
+	if not guide:
+		for s in shadows:
+			s.reset()
 
 
 func _on_goal() -> void:
 	if finished:
 		return
+	if coop:
+		Net.send_goal(true)
+		hud.set_status("Esperando a tu compañera en la meta…", Color(1.0, 0.85, 0.5))
+		return
 	finished = true
 	player.input_enabled = false
 	hud.show_results(elapsed, deaths, gears, "Luz para repetir")
+
+
+func _on_goal_left() -> void:
+	if coop and not finished:
+		Net.send_goal(false)
+		hud.set_status("", Color.WHITE)
+
+
+# --- Cooperativo -----------------------------------------------------------------
+
+func _setup_coop() -> void:
+	Net.stage = self
+	player.pinged.connect(_on_ping)
+	Net.partner_lost.connect(_on_partner_lost)
+	Net.partner_back.connect(_on_partner_back)
+	Net.connection_lost.connect(_on_connection_lost)
+	Net.room_closed.connect(_on_room_closed)
+	Net.rejoin_failed.connect(_on_rejoin_failed)
+	if guide:
+		hud.set_role("Eres la GUÍA (Pasado) · avisa del suelo agrietado y enciende faroles · botón = señal", RemotePlayer.ERA_COLOR[TimeManager.Era.PAST])
+		_build_partner_light()
+	else:
+		hud.set_role("Llevas el FAROL (Presente) · sigue las señales de tu guía", RemotePlayer.ERA_COLOR[TimeManager.Era.PRESENT])
+	if not Net.resume.is_empty():
+		_apply_resume(Net.resume, true)
+		Net.resume = {}
+	if Net.is_host() and not Net.partner_ready:
+		_on_partner_lost(false)
+
+
+## Guía: lo único que ve de su compañera es la luz de su farol (y del halo).
+func _build_partner_light() -> void:
+	_partner_light = Node3D.new()
+	_partner_light.visible = false
+	add_child(_partner_light)
+	_partner_glow = OmniLight3D.new()
+	_partner_glow.position.y = 1.4
+	_partner_glow.light_color = TopDownPlayer.HALO_COLOR
+	_partner_glow.light_energy = 2.0
+	_partner_glow.omni_range = TopDownPlayer.EMBER_RANGE
+	_partner_light.add_child(_partner_glow)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.16
+	sm.height = 0.32
+	orb.mesh = sm
+	var om := StandardMaterial3D.new()
+	om.albedo_color = TopDownPlayer.HALO_COLOR
+	om.emission_enabled = true
+	om.emission = TopDownPlayer.HALO_COLOR * 2.0
+	om.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	orb.material_override = om
+	orb.position.y = 1.0
+	_partner_light.add_child(orb)
+	_partner_disc = MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 1.0
+	dm.bottom_radius = 1.0
+	dm.height = 0.02
+	dm.radial_segments = 48
+	_partner_disc.mesh = dm
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(TopDownPlayer.HALO_COLOR, 0.22)
+	dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_partner_disc.material_override = dmat
+	_partner_disc.position.y = 0.03
+	_partner_light.add_child(_partner_disc)
+
+
+func _update_partner_light(delta: float) -> void:
+	if _partner_light == null or _partner_pos == Vector3.INF:
+		return
+	var p := _partner_light.global_position
+	_partner_light.global_position = _partner_pos if p.distance_to(_partner_pos) > 3.0 else p.lerp(_partner_pos, 1.0 - exp(-18.0 * delta))
+	var on := _partner_halo > 0.05
+	_partner_disc.visible = on
+	if on:
+		_partner_disc.scale = Vector3(_partner_halo, 1, _partner_halo)
+	_partner_glow.omni_range = maxf(TopDownPlayer.EMBER_RANGE, _partner_halo * 1.5)
+
+
+func _coop_tick(delta: float) -> void:
+	Net.send_state(delta, player.global_position, 0.0, RemotePlayer.FLAG_DEAD if player.is_dead() else 0, player.halo)
+	if not guide and Net.partner_ready:
+		_shadow_t -= delta
+		if _shadow_t <= 0.0:
+			_shadow_t = SHADOW_RATE
+			var pos := PackedVector3Array()
+			var stunned := 0
+			for i in shadows.size():
+				pos.append(shadows[i].global_position)
+				if shadows[i]._stun > 0.0:
+					stunned |= 1 << i
+			Net.send_shadows(pos, stunned)
+
+
+func on_partner_state(pos: Vector3, _f: float, flags: int, extra := 0.0) -> void:
+	_partner_pos = pos
+	_partner_halo = extra
+	if _partner_light:
+		_partner_light.visible = flags & RemotePlayer.FLAG_DEAD == 0
+
+
+func on_partner_shadows(positions: PackedVector3Array, stunned: int) -> void:
+	if not guide:
+		return
+	for i in mini(positions.size(), shadows.size()):
+		shadows[i].puppet_state(positions[i], stunned & (1 << i) != 0)
+
+
+func on_partner_lamp(index: int) -> void:
+	_light_lamp(index, false)
+
+
+func on_partner_gear(index: int) -> void:
+	if _remove_gear(index):
+		gears += 1
+
+
+func _on_ping() -> void:
+	_ring_fx(player.global_position, RemotePlayer.ERA_COLOR[TimeManager.era])
+	Net.send_ping(player.global_position)
+
+
+## Señal de la compañera: anillo + destello de luz (se ve en plena oscuridad).
+func on_partner_ping(pos: Vector3) -> void:
+	var c: Color = RemotePlayer.ERA_COLOR[Net.partner_era()]
+	_ring_fx(pos, c)
+	var l := OmniLight3D.new()
+	l.light_color = c.lerp(Color.WHITE, 0.3)
+	l.omni_range = 3.5
+	l.light_energy = 3.0
+	add_child(l)
+	l.global_position = pos + Vector3(0, 1.5, 0)
+	var t := l.create_tween()
+	t.tween_property(l, "light_energy", 0.0, 1.6)
+	t.tween_callback(l.queue_free)
+	_ping_pos = pos
+	_ping_t = PING_MARKER_TIME
+	Input.vibrate_handheld(40)
+
+
+func _ring_fx(pos: Vector3, c: Color) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.9
+	tm.outer_radius = 1.0
+	ring.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = m
+	add_child(ring)
+	ring.global_position = pos + Vector3(0, 0.1, 0)
+	ring.scale = Vector3.ONE * 0.3
+	var t := ring.create_tween().set_parallel(true)
+	t.tween_property(ring, "scale", Vector3.ONE * 2.2, 0.7).set_ease(Tween.EASE_OUT)
+	t.tween_property(m, "albedo_color:a", 0.0, 0.7)
+	t.chain().tween_callback(ring.queue_free)
+
+
+## Flecha en el borde solo unos segundos tras una señal fuera de cámara.
+func _update_partner_marker(delta: float) -> void:
+	_ping_t -= delta
+	if _ping_t <= 0.0:
+		hud.set_partner_marker(false, Vector2.ZERO, Color.WHITE)
+		return
+	var p := _ping_pos
+	if -camera.global_transform.basis.z.dot(p - camera.global_position) < 0.5:
+		hud.set_partner_marker(false, Vector2.ZERO, Color.WHITE)
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var sp := camera.unproject_position(p)
+	var on_screen := sp.x > 0 and sp.x < vp.x and sp.y > 0 and sp.y < vp.y
+	var edge := Vector2(clampf(sp.x, 64.0, vp.x - 64.0), clampf(sp.y, 150.0, vp.y * 0.62))
+	hud.set_partner_marker(not on_screen, edge, RemotePlayer.ERA_COLOR[Net.partner_era()], sp - vp * 0.5)
+
+
+func on_coop_finished() -> void:
+	if finished:
+		return
+	finished = true
+	player.input_enabled = false
+	hud.set_status("", Color.WHITE)
+	hud.show_results(elapsed, deaths, gears, "Botón de luz para continuar" if next_coop_level() != "" else "Botón de luz para repetir")
+
+
+func next_coop_level() -> String:
+	return directives.get("coop_siguiente", "")
+
+
+# --- Desconexiones (mismo flujo que el stage lateral) ----------------------------------
+
+func resume_data() -> Dictionary:
+	var collected := []
+	for i in _gear_nodes.size():
+		if _gear_nodes[i] == null:
+			collected.append(i)
+	return {
+		"pos": _partner_pos if _partner_pos != Vector3.INF else spawn,
+		"gears": collected,
+		"count": gears,
+		"elapsed": elapsed,
+		"lamps": lit_lamps(),
+	}
+
+
+func _apply_resume(data: Dictionary, move: bool) -> void:
+	for i in data.get("gears", []):
+		_remove_gear(int(i))
+	gears = int(data.get("count", gears))
+	elapsed = maxf(elapsed, float(data.get("elapsed", 0.0)))
+	for i in data.get("lamps", []):
+		_light_lamp(int(i), false)
+	if move:
+		var pos: Vector3 = data.get("pos", spawn)
+		player.respawn(pos)
+		camera.global_position = pos + Vector3(0, 13.0, 6.5)
+
+
+func _wait_partner_ui() -> void:
+	if _partner_light:
+		_partner_light.visible = false
+	player.input_enabled = false
+
+
+func _resume_ui() -> void:
+	hud.hide_dialog()
+	if not finished:
+		player.input_enabled = true
+
+
+func _on_partner_lost(on_purpose: bool) -> void:
+	_wait_partner_ui()
+	var what := "salió de la partida" if on_purpose else "se desconectó"
+	hud.show_dialog("%s %s.\nEsperando a que vuelva a conectarse…\n\nCódigo de sala: %s" % [Net.partner_name(), what, Net.code],
+		[["Salir al menú", _leave_to_menu]])
+
+
+func _on_partner_back() -> void:
+	_resume_ui()
+	for i in lit_lamps():
+		Net.send_lamp(i)
+
+
+func _on_connection_lost() -> void:
+	_wait_partner_ui()
+	hud.show_dialog("Se perdió la conexión con la sala.",
+		[["Volver a la partida", _rejoin], ["Salir al menú", _abandon_to_menu]])
+
+
+func _rejoin() -> void:
+	hud.show_dialog("Volviendo a la sala %s…" % Net.code, [["Salir al menú", _abandon_to_menu]])
+	Net.rejoin()
+
+
+func on_rejoined(data: Dictionary) -> void:
+	_apply_resume(data, false)
+	_resume_ui()
+	for i in lit_lamps():
+		Net.send_lamp(i)   # pudo encender alguno sin conexión
+
+
+func _on_rejoin_failed(msg: String) -> void:
+	hud.show_dialog(msg, [["Reintentar", _rejoin], ["Salir al menú", _abandon_to_menu]])
+
+
+func _on_room_closed() -> void:
+	_wait_partner_ui()
+	coop = false
+	hud.show_dialog("La Lía del Presente cerró la sala.", [["Menú", Game.goto_menu]])
+
+
+func _leave_to_menu() -> void:
+	Net.leave()
+	Game.goto_menu()
+
+
+func _abandon_to_menu() -> void:
+	Net.abandon()
+	Game.goto_menu()

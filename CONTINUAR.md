@@ -10,7 +10,7 @@
 | Diseño | ✅ `docs/01-analisis-y-sugerencias.md` y `docs/02-gdd.md` (GDD v0.3) |
 | **Fase 0**: movimiento y Dos Épocas | ✅ Probado en el teléfono (POCO X7 Pro). Los controles se sienten bien. |
 | **Fase 1**: Ecos, rebobinado y stage de sombra | ✅ Implementado y probado en el teléfono |
-| **Fase 2**: cooperativo entre 2 teléfonos (Wi-Fi local) | ⏭️ Siguiente |
+| **Fase 2**: cooperativo entre 2 teléfonos (Wi-Fi local) | ✅ Probado y aprobado entre la PC y el POCO, incluida la reconexión |
 | Fase 3: vertical slice del Mundo 1 con arte final | Pendiente |
 
 ### Decisiones tomadas (no volver a discutirlas)
@@ -25,7 +25,64 @@
   - La velocidad de Lía en top-down es 3.0.
 - **Joystick lateral:** su posición de reposo se separó del borde a pedido. Ahora está en `r*3.0` en `touch_controls.gd`.
 
+### Cooperativo (Fase 2): cómo quedó
+- **Menú → 4 · Cooperativo.** Quien pulsa *Crear partida* es el jugador 1 (Lía del **Presente**) y ve un código de 4 dígitos. Quien pulsa *Unirse* (Lía del **Pasado**) lo escribe en el teclado numérico.
+  - Al conectar, el anfitrión **elige el stage**; la lista está en `Game.COOP_LEVELS`.
+  - Al completar un stage, saltar lleva al siguiente (`@coop_siguiente`) o lo repite si no hay siguiente.
+- **Stages coop:**
+  - `w0_coop`: puertas con relevo.
+  - `w0_coop_sombra`: stage de sombra cooperativo. Ver la sección siguiente.
+  - `w0_coop_ecos`: ecos para dos. Un eco sostiene el único botón de la puerta. En el muro alto, el eco de la Lía del Pasado sobre su pedestal es el escalón de las dos; la del Presente no puede cruzarlo sola ni con su propio eco, y eso está comprobado por simulación.
+- **Sombra cooperativa** (`w0_coop_sombra`, vista cenital):
+  - **La Lía del Presente lleva el farol.** Juega como en solo, con el halo, el destello y las sombras. Simula las sombras y envía sus posiciones a la guía.
+  - **La Lía del Pasado es la guía.**
+    - Ve la cueva iluminada, porque en su época estaba habitada.
+    - Ve las sombras tenues (no le hacen daño) y la **luz** del farol de su compañera, pero no a ella.
+    - El botón manda señales, que en la oscuridad del Presente se ven como un destello de luz.
+  - **`%` suelo falso:** en el Presente se hundió, parece suelo normal y quien lleva el farol se cae. En el Pasado está entero, así que la guía lo ve agrietado y camina por él.
+  - **`l` farol apagado:** solo lo enciende la guía al acercarse. Encendido en el Pasado también alumbra en el Presente: recarga, sirve de checkpoint y ahuyenta sombras.
+  - Al reaparecer junto a un farol se busca una celda segura cercana (no un muro, el vacío ni suelo falso).
+  - La meta exige a las dos. También funciona la reconexión, que recupera los faroles encendidos y los engranajes.
+- **Botones por época:** `1 2 3` son del Pasado y `4 5 6` del Presente, y abren las puertas `Q W E`.
+  - Un botón solo existe en su época: la otra Lía no lo ve ni lo puede pisar, ni ella ni su eco. Un eco pisa los botones de la época en la que se grabó.
+  - `q w e` siguen siendo botones compartidos, que se usan en los stages en solo.
+  - En solo, al cambiar de época se recalcula qué botones estás pisando.
+- **Ecos en coop** (en los stages con `@ecos`):
+  - Mantener ⌛ graba un eco y tocarlo manda una señal.
+  - El eco se envía al otro teléfono: pisa botones para las dos y sirve de plataforma a la compañera.
+  - Cada eco tiene el color de la época de quien lo grabó.
+  - Al reconectar, también se recuperan los ecos.
+- **Código de sala:** el último octeto de la IP del anfitrión (3 dígitos) más 1 dígito al azar.
+  - El invitado busca primero el anuncio por broadcast UDP (puerto 7778) durante 1,5 s.
+  - Si no llega (algunos Android filtran el broadcast), deduce la IP a partir del código. Esto requiere una red /24, que es lo normal en casa.
+  - Un código equivocado se rechaza.
+- **Red:** ENet en el puerto 7777. Todas las RPC pasan por el autoload `Net` (`scripts/core/net.gd`).
+  - **Cada teléfono simula a su propia Lía**, por la respuesta táctil, y envía su posición a 30 Hz.
+  - El anfitrión decide el inicio, el reinicio y la meta, que termina cuando las dos están dentro.
+  - Los botones de presión se combinan: un botón pisado en cualquiera de los teléfonos abre la puerta en los dos.
+  - Los engranajes son compartidos.
+- **En pantalla:**
+  - **Las Lías no se ven entre sí.** Solo se ven las **señales** (tocar ⌛: un anillo en los dos teléfonos y una vibración en el otro) y los **ecos** de la otra.
+  - Si una señal llega desde fuera de cámara, aparece durante 2,5 s una flecha en el borde que apunta a donde se envió.
+  - Internamente se sigue la posición de la compañera para no cerrar puertas encima de ella y para la reconexión. Para depurar, `RemotePlayer.show_body = true` la vuelve a dibujar como fantasma.
+  - El rebobinado sigue funcionando, cada una en su propia línea de tiempo.
+- **Todavía no:**
+  - la "ventana" de la otra época alrededor del personaje: por ahora se ven sus bloques como fantasma, igual que en solo;
+- **Desconexiones (la sala sigue abierta en el anfitrión):**
+  - **Anfitrión:** si la invitada se corta o sale, ve "La Lía del Pasado se desconectó (o salió de la partida). Esperando a que vuelva a conectarse…" junto con el código de sala. Su partida queda en pausa y puede salir al menú, lo que cierra la sala. La sala se vuelve a anunciar por broadcast.
+  - **Invitada:**
+    - Si se corta, ve "Se perdió la conexión con la sala" con los botones *Volver a la partida* y *Salir al menú*.
+    - Al volver, sigue en el mismo stage, donde estaba.
+    - Si fue al menú o cerró la app, el lobby le ofrece **"Volver a la sala XXXX"** durante 2 horas. La sala queda guardada en `user://ultima_sala.cfg`.
+    - Al volver desde el lobby, el anfitrión le manda el stage, su última posición, los engranajes recogidos, el tiempo y los botones pisados.
+  - **Salir a propósito:** se envía un "adiós" antes de cortar, para distinguirlo de un corte.
+    - Si sale la invitada, olvida la sala.
+    - Si sale el anfitrión, la invitada ve "La Lía del Presente cerró la sala".
+  - **Detección de cortes:** ENet tarda unos 3-6 s en detectarlos (`set_timeout(32, 3000, 6000)`).
+  - Si se corta el **anfitrión**, la sala desaparece con él. La invitada puede reintentar, pero solo vuelve si la app del anfitrión sigue abierta.
+
 ### Pendiente de recibir del usuario (tras probar la última versión)
+- **Coop:** queda probarlo entre 2 teléfonos de verdad. Ya se probó entre la PC y el POCO, y funcionó.
 - ¿El tamaño máximo del halo y el gasto de energía se sienten bien?
 - ¿Distingue con facilidad el toque corto (destello) de mantener el botón (halo)?
 - En el stage de Ecos, el cambio de época ocurre al **soltar** el botón (para distinguir toque de mantener). ¿Se nota el retraso?
@@ -43,6 +100,14 @@ Necesitas además:
 
 ### Windows o Linux
 Descarga Godot 4.7.2 desde https://godotengine.org/download/archive/ e instala JDK 17 y el Android SDK.
+
+En la PC Windows de casa ya está todo instalado:
+- Godot: `C:\Users\DELL\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (usa el `_console` para la línea de comandos).
+- Las plantillas de exportación 4.7.2.
+- Android SDK en `%LOCALAPPDATA%\Android\Sdk`.
+- JDK configurado en los Editor Settings.
+
+Si git avisa *dubious ownership* en el disco D:, ejecuta `git config --global --add safe.directory D:/proyectos-godot/juego-plataformas`.
 
 ### Plantillas de exportación (necesarias para el APK)
 - **Desde el editor:** menú *Editor → Manage Export Templates → Download and Install*.
@@ -83,7 +148,17 @@ Para instalar en el POCO por **depuración inalámbrica**:
    adb install -r build/aprendiz-relojero-debug.apk
    ```
 
+**Lo más cómodo:** el script `tools/android.sh` exporta, instala y abre el juego en un solo paso:
+```bash
+GODOT=/ruta/a/godot tools/android.sh
+```
+
 Ten en cuenta:
+- **Firma del APK:** la keystore de depuración está **en el repo** (`android/debug.keystore`, ver `android/README.md`). Así todas las PCs firman igual y el teléfono acepta las actualizaciones.
+  - `tools/android.sh` la usa automáticamente.
+  - Para el botón de Android del editor, apunta *Editor Settings → Export → Android → Debug Keystore* a ese archivo. En la PC Windows ya está hecho.
+  - Si el teléfono tiene una versión firmada con otra clave, `adb install` falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Ejecuta `adb uninstall com.yirien.aprendizrelojero` una vez y reinstala.
+- **Instalación incremental:** en el POCO falla, así que usa `adb install -r --no-incremental` (el script ya lo hace).
 - **Aviso de MIUI:** puede mostrar uno al instalar; hay que aceptarlo en el teléfono.
 - **Toques simulados:** MIUI bloquea `adb shell input` (los toques simulados). Para revisar lo visual se renderizan capturas en la PC con un script `-s` (ver la sección 5).
 
@@ -108,17 +183,22 @@ Ver `godot/README.md`. Lo principal:
   godot --headless --path godot -s ruta/al/test.gd
   ```
 - **Capturas:** el mismo tipo de script, **sin** `--headless`, guardando `root.get_texture().get_image().save_png(...)`. En modo headless no hay imagen y el script se cuelga.
+- **Tests guardados en `tests/`**, fuera del proyecto para que no entren en el APK:
+  - `tests/run_coop_test.sh`: lanza dos procesos de Godot, anfitrión e invitada, que se conectan por la red local. Comprueba la conexión, los roles, la posición, los botones y puertas, los engranajes, la meta, el reinicio y la desconexión. Se ejecuta con:
+    ```bash
+    GODOT=/ruta/godot tests/run_coop_test.sh
+    ```
+  - `tests/coop_echo_test.gd`: ecos por red con dos procesos (`host` y `client` con un directorio común). Comprueba que el eco de la compañera pisa el botón y sirve de escalón.
+  - `tests/echo_wall_test.gd`: simula con entradas reales que el muro de `w0_coop_ecos` solo se cruza con el eco del Pasado.
+  - `tests/coop_shadow_test.gd`: stage de sombra coop con dos procesos (`host` lleva el farol y `client` es la guía). Comprueba la luz, los faroles, la señal, las sombras, el suelo falso y la meta.
+  - `tests/era_plates_test.gd`: botones por época (visibilidad, quién los pisa y cambio de época en solo).
+  - `tests/coop_time_button_test.gd`: comprueba que en coop tocar ⌛ manda una señal y mantenerlo graba.
+  - `tests/run_reconnect_test.sh`: 4 procesos (anfitrión y tres invitadas). Cubre un corte y la vuelta desde el stage, una app cerrada de golpe y la vuelta desde el lobby, la salida voluntaria y el cierre de la sala.
+  - `tests/solo_test.gd`: carga los stages en solo.
+  - `tests/wrong_code_test.gd`: comprueba el rechazo de un código equivocado. Necesita un proceso `host` y otro `client`.
+- **Probar el coop en una sola PC con ventanas:** abre dos instancias de Godot con `godot --path godot` y crea la partida en una y únete en la otra.
 
-## 6. Siguiente paso: Fase 2 (cooperativo entre 2 teléfonos)
-Plan según el GDD, sección 5:
-1. **Lobby:** el anfitrión crea la partida con `ENetMultiplayerPeer` y el invitado se une.
-   - El invitado la descubre por broadcast UDP en la red local, más un código de sala de 4 dígitos.
-2. **Roles:** el jugador 1 es Lía del Presente y el jugador 2 es Lía del Pasado. Cada uno queda fijo en su época.
-   - Cada teléfono renderiza su época y muestra la del otro como "fantasma".
-3. **Sincronización:**
-   - `MultiplayerSynchronizer` para la posición de los jugadores;
-   - RPCs fiables para los eventos: botones, puertas y causalidad.
-   - El anfitrión es autoritativo.
-4. **Stage de prueba de coop:** puntos donde los dos jugadores deben sincronizarse.
-
-Requisito: los dos teléfonos en la misma red Wi-Fi.
+## 6. Siguiente paso
+Elegir entre:
+   - más stages coop con causalidad (semilla → árbol, caja empujada en el pasado);
+   - pasar a la **Fase 3**: vertical slice del Mundo 1 con arte final.

@@ -9,6 +9,11 @@ extends CharacterBody3D
 
 signal died
 signal flashed(radius: float)
+signal pinged   # guía (coop): tocar el botón manda una señal
+
+## Cooperativo: la Lía del Pasado es la GUÍA. No lleva farol (en su época la cueva estaba
+## iluminada): el botón solo manda señales.
+var guide := false
 
 const SPEED := 3.0
 const ACCEL := 22.0
@@ -45,6 +50,7 @@ var _ring: MeshInstance3D
 var _disc: MeshInstance3D
 var _disc_mat: StandardMaterial3D
 var _ring_mat: StandardMaterial3D
+var _lamp_mesh: MeshInstance3D
 
 
 func _ready() -> void:
@@ -84,6 +90,7 @@ func _ready() -> void:
 	lmat.emission = HALO_COLOR * 1.5
 	lamp.material_override = lmat
 	_visual.add_child(lamp)
+	_lamp_mesh = lamp
 
 	_ember = OmniLight3D.new()
 	_ember.position.y = 1.4
@@ -129,6 +136,9 @@ func _ready() -> void:
 	_ring.position.y = 0.04
 	add_child(_ring)
 	_update_halo_visual()
+	if guide:
+		_ember.visible = false
+		_lamp_mesh.visible = false
 
 
 func _physics_process(delta: float) -> void:
@@ -149,6 +159,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _handle_light(delta: float) -> void:
+	if guide:
+		if input_enabled and Input.is_action_just_pressed("time"):
+			pinged.emit()
+		return
 	_flash_cd -= delta
 	var pressed := input_enabled and Input.is_action_pressed("time")
 	if input_enabled and Input.is_action_just_pressed("time"):

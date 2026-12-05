@@ -8,6 +8,7 @@ signal switch_blocked
 signal era_switched
 signal echo_recorded(frames: Array)
 signal recording_changed(active: bool)
+signal pinged   # cooperativo: tocar ⌛ manda una señal a la compañera
 
 # --- Ajuste fino del movimiento (1 unidad = 1 bloque) ---
 const RUN_SPEED := 7.0
@@ -36,6 +37,7 @@ const RECORD_COLOR := Color(0.55, 0.8, 1.0)
 
 var input_enabled := true
 var echoes_enabled := false
+var coop := false   # cooperativo: la época queda fija y ⌛ manda una señal
 var facing := 1.0
 var kill_y := -4.0
 var recording := false
@@ -180,7 +182,7 @@ func _handle_time_button(delta: float) -> void:
 		return
 	if Input.is_action_just_pressed("time"):
 		if not echoes_enabled:
-			try_switch_era()
+			_tap_time()
 			return
 		_time_pressing = true
 		_time_held = 0.0
@@ -195,8 +197,16 @@ func _handle_time_button(delta: float) -> void:
 		if recording:
 			_stop_recording()
 		elif _time_held < HOLD_TO_RECORD:
-			try_switch_era()
+			_tap_time()
 		_echo_frames.clear()
+
+
+## Toque corto de ⌛: en solo cambia de época; en coop (época fija) manda una señal.
+func _tap_time() -> void:
+	if coop:
+		pinged.emit()
+	else:
+		try_switch_era()
 
 
 func _start_recording() -> void:

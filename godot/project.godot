@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="La Aprendiz del Relojero"
-config/description="Prototipo Fase 1: Dos Epocas, Ecos, Rebobinar, Linterna"
+config/description="Prototipo Fase 2: Dos Epocas, Ecos, Rebobinar, Luz y cooperativo"
 config/version="0.1.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 
 Game="*res://scripts/core/game.gd"
 TimeManager="*res://scripts/core/time_manager.gd"
+Net="*res://scripts/core/net.gd"
 
 [display]
 

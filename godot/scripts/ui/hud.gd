@@ -13,6 +13,11 @@ var _flash: ColorRect
 var _tint: ColorRect
 var _fade: ColorRect
 var _results: Label
+var _role: Label
+var _marker: Control
+var _dialog: CanvasLayer
+var _marker_color := Color.WHITE
+var _marker_dir := Vector2.RIGHT
 
 
 func _ready() -> void:
@@ -63,6 +68,17 @@ func _ready() -> void:
 	_style(_results, 40)
 	_results.visible = false
 	add_child(_results)
+
+	_role = Label.new()
+	_role.position = Vector2(24, 52)
+	_style(_role, 22)
+	add_child(_role)
+
+	_marker = Control.new()
+	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marker.visible = false
+	_marker.draw.connect(_draw_marker)
+	add_child(_marker)
 
 	_fade = _rect(Color(0, 0, 0, 0))
 
@@ -121,10 +137,102 @@ func set_rewinding(active: bool) -> void:
 
 func set_energy(value: float, lantern_on: bool) -> void:
 	_energy_bg.visible = true
+	_role.position.y = 84   # deja sitio a la barra de energía
 	_energy.size.x = 256.0 * clampf(value, 0.0, 1.0)
 	_energy.color = Color(1.0, 0.82, 0.4) if lantern_on else Color(0.55, 0.5, 0.4)
 	if value < 0.25 and lantern_on:
 		_energy.color = Color(1.0, 0.4, 0.3)
+
+
+## Ventana modal (cooperativo: desconexiones). `buttons` = [[texto, Callable], ...].
+## Va en su propia capa, por encima de los controles táctiles.
+func show_dialog(text: String, buttons: Array = []) -> void:
+	hide_dialog()
+	_dialog = CanvasLayer.new()
+	_dialog.layer = 10
+	add_child(_dialog)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dialog.add_child(dim)
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.14, 0.2, 0.96)
+	sb.border_color = Color(1.0, 0.82, 0.45)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(18)
+	sb.set_content_margin_all(32)
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	dim.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 24)
+	panel.add_child(box)
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 30)
+	l.add_theme_color_override("font_color", Color.WHITE)
+	box.add_child(l)
+	if not buttons.is_empty():
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 20)
+		box.add_child(row)
+		for b in buttons:
+			var btn := Button.new()
+			btn.text = b[0]
+			btn.custom_minimum_size = Vector2(300, 76)
+			btn.add_theme_font_size_override("font_size", 28)
+			btn.pressed.connect(b[1])
+			row.add_child(btn)
+		(row.get_child(0) as Button).grab_focus.call_deferred()
+
+
+func hide_dialog() -> void:
+	if is_instance_valid(_dialog):
+		_dialog.queue_free()
+	_dialog = null
+
+
+func dialog_open() -> bool:
+	return is_instance_valid(_dialog)
+
+
+## Cooperativo: qué Lía eres (texto fijo bajo las estadísticas).
+func set_role(text: String, c: Color) -> void:
+	_role.text = text
+	_role.add_theme_color_override("font_color", c)
+
+
+func set_status(text: String, c: Color) -> void:
+	_status.text = text
+	_status.add_theme_color_override("font_color", c)
+
+
+## Flecha en el borde de la pantalla que apunta a la compañera fuera de cámara.
+## `screen_pos` ya viene pegado al borde; `dir` es hacia dónde está.
+func set_partner_marker(on: bool, screen_pos: Vector2, c: Color, dir := Vector2.RIGHT) -> void:
+	_marker.visible = on
+	if on:
+		_marker.position = screen_pos
+		_marker_color = c
+		_marker_dir = dir.normalized() if dir.length() > 0.01 else Vector2.RIGHT
+		_marker.queue_redraw()
+
+
+func _draw_marker() -> void:
+	var d := _marker_dir
+	var n := Vector2(-d.y, d.x)
+	var tip := d * 30.0
+	var pts := PackedVector2Array([tip, -d * 6.0 + n * 20.0, -d * 6.0 - n * 20.0])
+	var outline := PackedVector2Array([tip * 1.2, -d * 10.0 + n * 25.0, -d * 10.0 - n * 25.0])
+	_marker.draw_colored_polygon(outline, Color(0.08, 0.08, 0.12, 0.85))
+	_marker.draw_colored_polygon(pts, _marker_color)
+	_marker.draw_circle(-d * 24.0, 13.0, Color(0.08, 0.08, 0.12, 0.85))
+	_marker.draw_circle(-d * 24.0, 9.0, _marker_color)
 
 
 func flash(c: Color) -> void:

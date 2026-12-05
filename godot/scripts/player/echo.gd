@@ -8,6 +8,8 @@ const END_PAUSE := 0.7
 const COLOR := Color(0.45, 0.75, 1.0)
 
 var frames: Array = []
+var color := COLOR   # en coop: el color de la época de quien lo grabó
+var era := -1        # época en que se grabó: solo pisa botones de esa época (-1 = todos)
 var _i := 0
 var _pause := START_PAUSE
 var _mat: StandardMaterial3D
@@ -15,8 +17,10 @@ var _visual: Node3D
 var _shape: CollisionShape3D
 
 
-func setup(recorded: Array) -> void:
+func setup(recorded: Array, c := COLOR, recorded_era := -1) -> void:
 	frames = recorded
+	color = c
+	era = recorded_era
 
 
 func _ready() -> void:
@@ -36,10 +40,10 @@ func _ready() -> void:
 	_visual.position.y = Player.HEIGHT * 0.5
 	add_child(_visual)
 	_mat = StandardMaterial3D.new()
-	_mat.albedo_color = Color(COLOR, 0.55)
+	_mat.albedo_color = Color(color, 0.55)
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.emission_enabled = true
-	_mat.emission = COLOR * 0.6
+	_mat.emission = color * 0.6
 	var mi := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
 	cap.radius = Player.RADIUS

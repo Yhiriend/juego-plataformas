@@ -3,6 +3,8 @@ extends Control
 
 
 func _ready() -> void:
+	if Net.is_coop():
+		Net.leave()
 	var bg := ColorRect.new()
 	bg.color = Color(0.11, 0.14, 0.2)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -23,7 +25,7 @@ func _ready() -> void:
 	box.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Prototipo · Fase 1"
+	sub.text = "Prototipo · Fase 2"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 24)
 	sub.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
@@ -40,4 +42,11 @@ func _ready() -> void:
 		box.add_child(b)
 		if first == null:
 			first = b
+	var coop := Button.new()
+	coop.text = "4 · Cooperativo — 2 teléfonos"
+	coop.custom_minimum_size = Vector2(620, 84)
+	coop.add_theme_font_size_override("font_size", 30)
+	coop.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
+	coop.pressed.connect(Game.goto_lobby)
+	box.add_child(coop)
 	first.grab_focus.call_deferred()

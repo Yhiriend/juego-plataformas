@@ -15,6 +15,11 @@ var _visual: Node3D
 var _body_mat: StandardMaterial3D
 var _t := 0.0
 var _stun := 0.0
+## Cooperativo, teléfono de la guía: la sombra solo repite la posición que le llega del
+## teléfono que la simula, se ve tenue y no hace daño.
+var puppet := false
+var _puppet_pos := Vector3.ZERO
+var _eye_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -57,11 +62,27 @@ func _ready() -> void:
 		eye.position = Vector3(sx, 0.2, 0.42)
 		eye.material_override = em
 		_visual.add_child(eye)
+	_eye_mat = em
 	home = global_position
+	_puppet_pos = global_position
+	if puppet:
+		bm.albedo_color = Color(0.35, 0.05, 0.12, 0.45)
+
+
+func puppet_state(pos: Vector3, stunned: bool) -> void:
+	_puppet_pos = pos
+	_stun = 1.0 if stunned else 0.0
 
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if puppet:
+		if global_position.distance_to(_puppet_pos) > 3.0:
+			global_position = _puppet_pos
+		else:
+			global_position = global_position.lerp(_puppet_pos, 1.0 - exp(-12.0 * delta))
+		_visual.scale = Vector3.ONE * (0.6 if _stun > 0.0 else 1.0 + 0.06 * sin(_t * 6.0))
+		return
 	if target == null or target.is_dead():
 		velocity = Vector3.ZERO
 		return

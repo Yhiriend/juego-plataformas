@@ -5,3 +5,5 @@ godot/build/
 *.aab
 *.idsig
 *.keystore
+# La keystore de DEPURACIÓN se comparte entre PCs (ver android/README.md)
+!android/debug.keystore
