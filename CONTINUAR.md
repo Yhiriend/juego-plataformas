@@ -117,8 +117,12 @@
      - una caja sobre un botón compartido;
      - una pila de dos cajas: una cae desde una repisa encima de la otra;
      - bajar una caja del altillo hasta otro botón.
-  7. `w1_6_persecucion`, **¡Huye de la carcoma!:** persecución con la directiva `@persecucion <velocidad>` (4.0).
-  8. `w1_jefe`, **El Árbol Ancestral** (`@jefe arbol`):
+  7. `w1_6_montacargas`, **El montacargas** (escalada 2, 26×28, `@ascensor_w 8`):
+     - una caja al botón compartido `q` abre la puerta `Q` (un tope la para justo encima);
+     - otra caja se sube al montacargas `i` (palanca `k`) y arriba se empuja hasta el botón del Presente `6`, que abre la puerta `E`;
+     - el botón está a 3 casillas de la puerta para que pisarlo y correr no baste (la puerta se cierra a los 0,25 s).
+  8. `w1_6_persecucion`, **¡Huye de la carcoma!:** persecución con la directiva `@persecucion <velocidad>` (4.0).
+  9. `w1_jefe`, **El Árbol Ancestral** (`@jefe arbol`):
      - En el Presente lanza raíces desde el suelo, con aviso, y le caen bellotas, con sombra. En el Pasado es un brote y no ataca.
      - Para vencerlo: plantar las 3 semillas en el Pasado; en el Presente, cada árbol (una escalera de 3 copas) lleva a un corazón `K` que cuelga de la copa y que se rompe al tocarlo.
      - Cada corazón roto acelera los ataques. Con los 3, el árbol sana y el stage termina.
@@ -131,7 +135,7 @@
   - **Escalada:** regla de diseño: saltos de +2 de alto y huecos de hasta 2 (3 es el máximo y en el teléfono es muy justo).
   - **Copas de árbol:** cada copa pertenece a la semilla más cercana en x. Regla de diseño: **ninguna copa encima de otra**, porque tapa el salto (lo detectó el test). Por eso los árboles se hacen en escalera.
 - **Tests:**
-  - `tests/climb_test.gd` recorre la escalada entera con saltos reales (épocas, palanca, ascensor, semilla).
+  - `tests/climb_test.gd` recorre las dos escaladas enteras con saltos reales (épocas, palanca, ascensor, semilla).
   - `tests/world1_load_test.gd` carga los stages y comprueba los engranajes.
   - `tests/world1_mechanics_test.gd` cubre el progreso, la persecución, la caja sobre el botón invisible, la subida por el árbol con saltos reales, la pila de cajas (y que sin ella no se sube), y el jefe: subir a cada árbol con saltos reales y romper los 3 corazones. Hace copia del progreso real de la PC y lo restaura al terminar.
 

@@ -22,7 +22,8 @@ const WORLDS := [
 		{"title": "4 · Madriguera de raíces", "path": "res://levels/w1_3_madriguera_entrada.txt"},
 		{"title": "5 · Lo que siembras", "path": "res://levels/w1_4_semillas.txt"},
 		{"title": "6 · El aserradero", "path": "res://levels/w1_5_aserradero.txt"},
-		{"title": "7 · ¡Huye de la carcoma!", "path": "res://levels/w1_6_persecucion.txt"},
+		{"title": "7 · El montacargas (escalada)", "path": "res://levels/w1_6_montacargas.txt"},
+		{"title": "8 · ¡Huye de la carcoma!", "path": "res://levels/w1_6_persecucion.txt"},
 		{"title": "Jefe · El Árbol Ancestral", "path": "res://levels/w1_jefe.txt"},
 	]},
 ]

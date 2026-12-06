@@ -1,0 +1,34 @@
+@titulo El montacargas: llévate la caja contigo
+@ascensor_w 8
+; Mundo 1 · escalada 2. b caja (se empuja en el Pasado). q botón compartido -> puerta Q.
+; k palanca (abajo) -> montacargas i (canal w, sube 8; lleva las cajas de encima).
+; 6 botón del PRESENTE -> puerta E: la caja subida en el montacargas lo mantiene pisado.
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                     G  #
+#              ###########
+#                        #
+#          ###           #
+#                        #
+# o   nnn  E             #
+#          E             #
+####       E           o #
+#          E  #6 C       #
+#   ################     #
+#                        #
+#                        #
+#                        #
+#            Q           #
+#            Q           #
+#            Q   o       #
+# S   b   q# Q C   #   bk#
+####################iii###
+##########################
