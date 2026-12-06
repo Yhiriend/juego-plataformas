@@ -1,0 +1,19 @@
+@titulo El aserradero: las cajas del Pasado siguen ahí
+; Mundo 1 · stage 5. b caja (se empuja en el Pasado). q e botones compartidos -> puertas Q E.
+; Una caja que cae a un foso vuelve a su sitio.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                   Q                                         E            #
+#                   Q                                         E            #
+#                   Q                                         E            #
+#                   Q               o                         E            #
+#                   Q                                  o      E            #
+#                   Q                                         E            #
+#                   Q                                         E            #
+#            o      Q              ##           b             E            #
+#                   Q              ##        ########         E            #
+#                   Q              ##                         E            #
+#                   Q        b     ##     pp                  E            #
+# S        b   q    Q C   ########b##  C                 e    E       G    #
+######^^#########^^#####^^#################################^^###############
+############################################################################

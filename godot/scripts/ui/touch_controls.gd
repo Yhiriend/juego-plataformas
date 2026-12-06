@@ -4,21 +4,17 @@ extends Control
 ##    En modo lateral solo importa el eje horizontal; en top-down, ambos.
 ##  - Derecha: botón SALTO (A) y botón TIEMPO (B).
 ##    En top-down: un solo botón de LUZ (mantener = halo del tiempo, toque = destello).
-##  - Deslizar a la izquierda en la mitad derecha (fuera de los botones) y mantener = rebobinar.
 ##  - Arriba a la derecha: reiniciar y menú.
 ## Presionan las mismas acciones del InputMap que el teclado/mando.
 
 const DEADZONE := 16.0
 const STICK_MAX := 70.0
-const REWIND_SWIPE := 60.0
 
 var topdown := false
 
 var _stick_index := -1
 var _stick_origin := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
-var _swipe_index := -1
-var _swipe_start := Vector2.ZERO
 var _touch_action := {}   # índice de dedo -> acción
 var _buttons: Array[Dictionary] = []
 
@@ -60,11 +56,6 @@ func _input(event: InputEvent) -> void:
 		if event.index == _stick_index:
 			_stick_pos = event.position
 			_update_stick()
-		elif event.index == _swipe_index and not topdown:
-			if _swipe_start.x - event.position.x > REWIND_SWIPE and not _touch_action.has(event.index):
-				Input.action_press("rewind")
-				_touch_action[event.index] = "rewind"
-				queue_redraw()
 
 
 func _on_press(index: int, pos: Vector2) -> void:
@@ -80,9 +71,6 @@ func _on_press(index: int, pos: Vector2) -> void:
 		_stick_origin = pos
 		_stick_pos = pos
 		_update_stick()
-	elif pos.x >= half and _swipe_index == -1:
-		_swipe_index = index
-		_swipe_start = pos
 
 
 func _on_release(index: int) -> void:
@@ -90,8 +78,6 @@ func _on_release(index: int) -> void:
 		_stick_index = -1
 		for a in ["move_left", "move_right", "move_up", "move_down"]:
 			Input.action_release(a)
-	if index == _swipe_index:
-		_swipe_index = -1
 	if _touch_action.has(index):
 		Input.action_release(_touch_action[index])
 		_touch_action.erase(index)
@@ -144,12 +130,6 @@ func _draw() -> void:
 	var a := 0.35 if _stick_index != -1 else 0.15
 	draw_circle(base, STICK_MAX + 10, Color(1, 1, 1, a * 0.5))
 	draw_circle(knob, r * 0.45, Color(1, 1, 1, a + 0.15))
-	# Indicador de rebobinado
-	if _is_pressed("rewind"):
-		var c := Vector2(s.x * 0.75, s.y * 0.45)
-		for i in 2:
-			var o := Vector2(i * 40 - 20, 0)
-			draw_colored_polygon(PackedVector2Array([c + o + Vector2(-20, 0), c + o + Vector2(20, -24), c + o + Vector2(20, 24)]), Color(1, 0.85, 0.55, 0.8))
 	# Botones
 	for b in _buttons:
 		var c: Vector2 = b["center"]

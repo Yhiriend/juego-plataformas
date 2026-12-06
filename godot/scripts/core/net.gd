@@ -554,6 +554,18 @@ func _crate(index: int, pos: Vector3) -> void:
 		stage.on_partner_crate(index, pos)
 
 
+## Palanca movida (se queda puesta en los dos teléfonos).
+func send_lever(ch: int, on: bool) -> void:
+	if partner_ready:
+		_lever.rpc(ch, on)
+
+
+@rpc("any_peer", "reliable")
+func _lever(ch: int, on: bool) -> void:
+	if stage and stage.has_method("on_partner_lever"):
+		stage.on_partner_lever(ch, on)
+
+
 func send_plates(mask: int) -> void:
 	if partner_ready:
 		_plates.rpc(mask)

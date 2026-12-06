@@ -1,0 +1,40 @@
+@titulo El roble hueco: sube por dentro del árbol
+@ascensor_q 5
+; Mundo 1 · escalada. j palanca (abajo para moverla) -> ascensor u (canal q, sube 5).
+; s semilla -> copas a en el Presente.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                     G  #
+#            #############
+#      o                 #
+#        aa              #
+#                        #
+#    aa                  #
+#                        #
+#aa                      #
+#   Cs                   #
+##########        o      #
+#                        #
+#           ###          #
+#                        #
+#                ###     #
+#                        #
+#                        #
+#                        #
+#                        #
+#            o           #
+#              C     j   #
+#             ########uuu#
+#                        #
+#          nnn           #
+#                        #
+#     ppp                #
+# S                      #
+##########################
+##########################

@@ -5,7 +5,12 @@ Prototipo con cubos grises de las mecánicas principales:
 - **Fase 1:** los Ecos, el rebobinado, la Linterna del Tiempo y el stage top-down.
 - **Fase 2:** cooperativo entre 2 teléfonos en la misma Wi-Fi.
 
-Al abrir el juego, el menú tiene 3 stages de prueba y el cooperativo:
+- **Fase 3 (en curso):** el Mundo 1 · Bosque del Brote, con 6 stages y el jefe, todavía con cubos.
+
+El menú tiene tres entradas:
+- **Mundo 1 · Bosque del Brote:** la campaña (`Game.WORLDS`), con progreso guardado. Ver `CONTINUAR.md`.
+- **Cooperativo:** 2 teléfonos (abajo, punto 4).
+- **Prototipos:** los 3 stages de prueba de las fases 0-2:
 1. **Luz — Dos Épocas** (`levels/w0_prototipo.txt`)
 2. **Ecos** (`levels/w0_ecos.txt`): botones, puertas y el eco como plataforma.
 3. **Sombra** (`levels/w0_sombra_entrada.txt` → `levels/w0_sombra.txt`): entras a una cueva y la cámara pasa a vista cenital, con linterna y sombras.
@@ -24,7 +29,6 @@ Al abrir el juego, el menú tiene 3 stages de prueba y el cooperativo:
      - **A/D** o flechas: moverse (**W/S** también en top-down)
      - **Espacio/W:** saltar
      - **Shift/E:** tiempo (tocar = cambiar de época, mantener = grabar un eco) y linterna en top-down
-     - **Q:** rebobinar (mantener)
      - **R:** reiniciar
      - **Esc:** volver al menú
    - Con el ratón puedes probar los controles táctiles, porque los clics emulan toques.
@@ -47,9 +51,7 @@ Al abrir el juego, el menú tiene 3 stages de prueba y el cooperativo:
 - **Botón ⌛:**
   - **Tocar:** cambiar de época (Pasado ↔ Presente).
   - **Mantener:** grabar un eco durante un máximo de 5 s, solo en los stages que lo permiten (`@ecos`).
-- **Rebobinar:**
-  - **Manual:** desliza el dedo a la izquierda en la mitad derecha de la pantalla y mantenlo.
-  - **Al morir:** el tiempo retrocede solo hasta el último suelo seguro.
+- **Vidas:** cada stage empieza con 3. Al morir con vidas, Lía vuelve al último checkpoint (o farol); al morir sin vidas, el stage empieza de nuevo desde el principio (sin los engranajes recogidos). En coop no hay vidas: siempre se vuelve al checkpoint.
 - **Top-down (Luz del Tiempo en halo):**
   - **Pulgar izquierdo:** caminar en todas las direcciones.
   - **Mantener el botón de luz:** el halo crece alrededor de Lía. Dentro del halo es el Pasado:
@@ -84,9 +86,11 @@ Los niveles son archivos de texto en `levels/`; la leyenda está al principio de
 | `1 2 3` | Botón del **Pasado**: solo existe y se pisa en el Pasado (abre `Q W E`) |
 | `4 5 6` | Botón del **Presente**: solo existe y se pisa en el Presente (abre `Q W E`) |
 | `Q W E` | Puertas (compartidas) |
-| `s` | Semilla: la planta la Lía del Pasado al pisarla; en el Presente crecen el tronco y las copas `a` |
+| `s` | Semilla: la planta la Lía del Pasado pulsando abajo encima; en el Presente crecen el tronco y las copas `a` |
 | `a` | Copa del árbol: plataforma del Presente que aparece al plantar la semilla más cercana |
 | `b` | Caja: la empuja la Lía del Pasado; en el Presente sigue donde la dejó, sirve de escalón y pisa botones |
+| `j k l` | Palanca de los canales `q w e` (compartida): se mueve pulsando abajo junto a ella y se queda puesta |
+| `u i y` | Ascensor de los canales `q w e`: con el canal activo sube (tras temblar 1 s), si no, vuelve abajo. Lleva las cajas que tenga encima |
 
 Las directivas al principio del archivo configuran el stage:
 - `@titulo <texto>`: título que aparece al empezar.
@@ -95,19 +99,24 @@ Las directivas al principio del archivo configuran el stage:
 - `@modo topdown`: stage con vista cenital, con su propia leyenda: `n p _ = L E` y, para el coop, `%` (suelo falso) y `l` (farol apagado).
 - `@coop`: stage pensado para el cooperativo. Es informativo: lo que aparece en el lobby es la lista `Game.COOP_LEVELS`.
 - `@coop_siguiente <ruta>`: stage coop al que se pasa al completar este.
+- `@persecucion <velocidad>`: un muro de carcoma persigue a Lía. Si la alcanza, vuelve al checkpoint.
+- `@ascensor_q|w|e <n>`: cuánto sube el ascensor de ese canal (4 por defecto; negativo = baja).
+- `@jefe arbol`: el Árbol Ancestral. Usa los marcadores `K` (corazones) y `F` (cara del tronco).
 
 Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/core/game.gd`.
 
 ## Estructura
 ```
 scripts/core/time_manager.gd   época actual y capas de física
-scripts/core/game.gd           mapa de entradas (teclado y mando)
+scripts/core/game.gd           mapa de entradas, mundos de la campaña y progreso guardado
 scripts/core/net.gd            cooperativo: lobby ENet, código de sala, broadcast, RPCs
 scripts/player/player.gd       movimiento lateral, épocas, grabación de ecos, historial para rebobinar
 scripts/player/echo.gd         eco que repite la grabación (plataforma, pisa botones)
 scripts/player/remote_player.gd  posición de la compañera en el cooperativo (invisible: las Lías no se ven)
 scripts/player/topdown_player.gd  Lía cenital con el halo de la Luz del Tiempo
 scripts/enemies/shadow.gd      sombra: persigue en la oscuridad, huye de la luz
+scripts/enemies/ancestral_tree.gd  jefe del Mundo 1: raíces, bellotas y corazones
+scripts/stage/chase_wall.gd    muro de la persecución
 scripts/stage/topdown_stage.gd stage de sombra: luz, muros y puentes de época, faroles
 scripts/stage/level_builder.gd construye el nivel desde el .txt
 scripts/stage/stage.gd         cámara, ambiente por época, checkpoints, meta

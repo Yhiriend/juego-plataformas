@@ -1,7 +1,7 @@
 # Continuar el proyecto desde otra PC
 
 **La Aprendiz del Relojero**: plataformas 2.5D para Android hecho en Godot 4.
-Última actualización: 2026-12-05.
+Última actualización: 2026-12-06.
 
 ## 1. Estado actual
 
@@ -11,7 +11,7 @@
 | **Fase 0**: movimiento y Dos Épocas | ✅ Probado en el teléfono (POCO X7 Pro). Los controles se sienten bien. |
 | **Fase 1**: Ecos, rebobinado y stage de sombra | ✅ Implementado y probado en el teléfono |
 | **Fase 2**: cooperativo entre 2 teléfonos (Wi-Fi local) | ✅ Probado y aprobado entre la PC y el POCO, incluida la reconexión |
-| Fase 3: vertical slice del Mundo 1 con arte final | Pendiente |
+| **Fase 3**: vertical slice del Mundo 1 | 🚧 Niveles del Mundo 1 hechos con cubos (pendiente de probar en el teléfono). El arte se decide después. |
 
 ### Decisiones tomadas (no volver a discutirlas)
 - **Mecánicas:** Dos Épocas + Ecos + rebobinado.
@@ -94,12 +94,54 @@
   - **Detección de cortes:** ENet tarda unos 3-6 s en detectarlos (`set_timeout(32, 3000, 6000)`).
   - Si se corta el **anfitrión**, la sala desaparece con él. La invitada puede reintentar, pero solo vuelve si la app del anfitrión sigue abierta.
 
+### Mundo 1 · Bosque del Brote (Fase 3, con cubos)
+- **Decisión:** primero los niveles con los cubos actuales; el arte se decide después.
+- **Menú:** *Mundo 1* (con candados, engranajes y mejor tiempo), *Cooperativo* y *Prototipos* (los stages de las fases 0-2).
+  - El progreso se guarda en `user://progreso.cfg`: completado, máximo de engranajes y mejor tiempo por stage. Un stage se abre al completar el anterior (o si ya se había completado, para que añadir stages no cierre los jugados).
+  - Al terminar un stage, saltar (o la luz, en top-down) lleva al siguiente. Tras el jefe se vuelve al menú del mundo.
+  - La lista está en `Game.WORLDS`. Los stages de varias partes (entrada lateral y cueva) guardan el progreso con la ruta de la entrada (`Game.stage_key`).
+- **Stages** (`levels/w1_*.txt`, 3 engranajes cada uno; la curva es luz, luz, sombra, luz, luz, persecución y jefe):
+  1. `w1_1_brote`, **El brote:** tutorial de las Dos Épocas (muro del Presente, puente del Pasado, escalera del Presente, plataformas alternas sobre pinchos).
+  2. `w1_2_zarzas`, **Zarzas y raíces:** peligros de una sola época (`x` en el Pasado, `z` en el Presente), una subida alternando épocas y un final con tramos de peligros seguidos.
+  3. `w1_3_roble`, **El roble hueco** (escalada vertical, 26×34):
+     - escalones alternos de Pasado y Presente (con cambio de época en el aire);
+     - una palanca `j` que activa un ascensor `u` (`@ascensor_q 5`);
+     - repisas en zigzag y, arriba, una semilla cuyas copas llevan a la meta.
+  4. `w1_3_madriguera_entrada` → `w1_3_madriguera`, **Madriguera de raíces:** el stage de sombra (cenital). Tiene raíces del Presente que se abren con el halo, un abismo con un puente del Pasado y un ramal a un islote, y un muro del Pasado que solo se cruza a oscuras.
+  5. `w1_4_semillas`, **Lo que siembras:** causalidad en solitario.
+     - Plantar la semilla en el Pasado (abajo) hace crecer un árbol en el Presente para subir un muro.
+     - Una caja sirve de escalón.
+     - Otra caja va sobre un botón del Presente, que en el Pasado no se ve.
+     - Una segunda semilla hace crecer copas sobre un campo de pinchos.
+  6. `w1_5_aserradero`, **El aserradero:**
+     - una caja sobre un botón compartido;
+     - una pila de dos cajas: una cae desde una repisa encima de la otra;
+     - bajar una caja del altillo hasta otro botón.
+  7. `w1_6_persecucion`, **¡Huye de la carcoma!:** persecución con la directiva `@persecucion <velocidad>` (4.0).
+  8. `w1_jefe`, **El Árbol Ancestral** (`@jefe arbol`):
+     - En el Presente lanza raíces desde el suelo, con aviso, y le caen bellotas, con sombra. En el Pasado es un brote y no ataca.
+     - Para vencerlo: plantar las 3 semillas en el Pasado; en el Presente, cada árbol (una escalera de 3 copas) lleva a un corazón `K` que cuelga de la copa y que se rompe al tocarlo.
+     - Cada corazón roto acelera los ataques. Con los 3, el árbol sana y el stage termina.
+- **Mecánicas nuevas:**
+  - **Persecución** (`scripts/stage/chase_wall.gd`): el muro de carcoma avanza tras 1,2 s.
+    - Si alcanza a Lía, ella vuelve al checkpoint y el muro reaparece 9 unidades detrás.
+  - **Jefe** (`scripts/enemies/ancestral_tree.gd`): lee los marcadores del mapa `K` (corazones) y `F` (cara) desde `LevelBuilder.markers`.
+  - **Palancas y ascensores** (`level_builder.gd`): la palanca activa su canal igual que un botón (también abre puertas). El ascensor tiembla 1 s antes de moverse para dar tiempo a subirse y no baja si Lía está debajo.
+  - **Cajas apiladas:** la simulación usa sondas finas (`_crate_probe`) además de `cast_motion`, que no ve las formas que ya se tocan. Antes, una caja apoyada justo sobre otra la atravesaba poco a poco.
+  - **Escalada:** regla de diseño: saltos de +2 de alto y huecos de hasta 2 (3 es el máximo y en el teléfono es muy justo).
+  - **Copas de árbol:** cada copa pertenece a la semilla más cercana en x. Regla de diseño: **ninguna copa encima de otra**, porque tapa el salto (lo detectó el test). Por eso los árboles se hacen en escalera.
+- **Tests:**
+  - `tests/climb_test.gd` recorre la escalada entera con saltos reales (épocas, palanca, ascensor, semilla).
+  - `tests/world1_load_test.gd` carga los stages y comprueba los engranajes.
+  - `tests/world1_mechanics_test.gd` cubre el progreso, la persecución, la caja sobre el botón invisible, la subida por el árbol con saltos reales, la pila de cajas (y que sin ella no se sube), y el jefe: subir a cada árbol con saltos reales y romper los 3 corazones. Hace copia del progreso real de la PC y lo restaura al terminar.
+
 ### Pendiente de recibir del usuario (tras probar la última versión)
+- **Mundo 1:** ¿la dificultad y la duración de cada stage se sienten bien? ¿Se entiende qué hacer en cada uno sin explicación? ¿La velocidad de la carcoma (4.0) es justa?
 - **Coop:** queda probarlo entre 2 teléfonos de verdad. Ya se probó entre la PC y el POCO, y funcionó.
 - ¿El tamaño máximo del halo y el gasto de energía se sienten bien?
 - ¿Distingue con facilidad el toque corto (destello) de mantener el botón (halo)?
 - En el stage de Ecos, el cambio de época ocurre al **soltar** el botón (para distinguir toque de mantener). ¿Se nota el retraso?
-- ¿El gesto de rebobinar (deslizar a la izquierda en la mitad derecha de la pantalla) es cómodo?
+- **Vidas (nuevo):** se quitó el rebobinado (manual y al morir) a petición del usuario. Ahora hay 3 vidas por stage: con vidas, al checkpoint; sin vidas, el stage se reinicia. ¿3 vidas es la cantidad justa?
 
 ## 2. Preparar la PC nueva
 
@@ -213,6 +255,7 @@ Ver `godot/README.md`. Lo principal:
 - **Probar el coop en una sola PC con ventanas:** abre dos instancias de Godot con `godot --path godot` y crea la partida en una y únete en la otra.
 
 ## 6. Siguiente paso
-Elegir entre:
-   - probar el stage D (Causalidad) en los teléfonos y ajustar;
-   - pasar a la **Fase 3**: vertical slice del Mundo 1 con arte final.
+- Probar el Mundo 1 en el teléfono y ajustar la dificultad.
+- Después:
+  - decidir el arte (hecho en código, packs CC0 o una mezcla);
+  - añadir al Mundo 1 lo que falta del vertical slice: la transición animada a la cueva ya existe; faltan los Ecos perdidos, el hub y la música.

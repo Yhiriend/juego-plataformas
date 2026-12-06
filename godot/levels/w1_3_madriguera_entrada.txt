@@ -1,0 +1,19 @@
+@titulo Madriguera de raíces
+@siguiente res://levels/w1_3_madriguera.txt
+; Mundo 1 · stage 3 (entrada). M entrada a la cueva -> @siguiente.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                        ggggg         #
+#                          t           #
+#                  nn      t           #
+#       nnn  ppp           t           #
+# S                        t        M  #
+############^^^^^^######################
+########################################

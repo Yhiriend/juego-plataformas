@@ -1,0 +1,18 @@
+@titulo El brote: toca ⌛ para cambiar de época
+; Mundo 1 · stage 1. Enseña las Dos Épocas: muros y puentes que solo existen en una época.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#                                                                              #
+#             nn                   o                                           #
+#             nn                                                               #
+#             nn                      ###           o                          #
+#             nn                      ###                                      #
+#         o   nn                  nn  ###                       ggg            #
+#             nn                      ###                        t             #
+#             nn        ppp    nn     ###      pp  nn  pp        t             #
+# S    #      nn   C                  ###  C                     t      G      #
+######################^^^^^^^#################^^^^^^^^^^^^^#####################
+################################################################################

@@ -1,0 +1,19 @@
+@titulo ¡Huye de la carcoma!
+@persecucion 4.0
+; Mundo 1 · stage 6. @persecucion <velocidad>: el muro de carcoma avanza; si te alcanza, vuelves al checkpoint.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                                                                                                                                                                    #
+#                                                                                                                                                                    #
+#                                                                                                                                                                    #
+#                                                                                                                                                                    #
+#             nn            p                                  nn                                                       n            p                               #
+#             nn            p                                  nn                    o                                  n            p                               #
+#             nn            p                  o               nn                                                       n            p       o                       #
+#             nn            p                                  nn                                                       n            p                               #
+#             nn            p                                  nn                ##########                             n            p                               #
+#             nn            p                                  nn                                                       n            p                               #
+#             nn    ppp     p                nn  pp            nn             nn               pp nn pp                 n            p    nn  nn                     #
+#  S    ##    nn            p  xxxxxxx  C              zzzzzz  nn xxxxx   C      zzzzzzzzzz                  C  xxxxxxx n  zzzzzzzz  p                        G      #
+##################^^^^^^^##################^^^^^^^^^##########################################^^^^^^^^^^^^##############################^^^^^^^^^^####################
+######################################################################################################################################################################

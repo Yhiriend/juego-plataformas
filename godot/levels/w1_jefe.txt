@@ -1,0 +1,20 @@
+@titulo El Árbol Ancestral
+@jefe arbol
+; Jefe del Mundo 1. En el Presente ataca (raíces y bellotas); en el Pasado es un brote.
+; s semillas -> árboles (copas a) en el Presente; K corazones en la copa: tócalos en el Presente. F cara.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                                            #
+#gggggggggggggggggggggggggggggggggggggggggggg#
+#                                   nnnnnnnnn#
+#         K          K          K   nnnnnnnnn#
+#                                   nnnnnnnnn#
+#                                   nnnnnnnnn#
+#        aa         aa         aa   nnnnFnnnn#
+#                                   nnnnnnnnn#
+#     aa         aa         aa      nnnnnnnnn#
+#                                   nnnnnnnnn#
+#  aa         aa         aa         nnnnnnnnn#
+#     s          s          s     S nnnnnnnnn#
+##############################################
+##############################################

@@ -11,6 +11,7 @@ signal plate_mask_changed(mask: int)   # canales que pisa la Lía local (o su ec
 signal cave_entered
 signal seed_planted(index: int)              # la Lía local plantó una semilla (en el Pasado)
 signal crate_moved(index: int, pos: Vector3) # la Lía local (Pasado) movió una caja
+signal lever_changed(ch: int, on: bool)      # la Lía local movió una palanca
 
 const PLATE_CHARS := "qwe"   # botón de presión compartido (canal), lo pisa cualquiera
 const PAST_PLATE_CHARS := "123"     # botón del PASADO: solo existe y se pisa en el Pasado
@@ -24,7 +25,11 @@ const CHANNEL_COLORS := [Color(0.95, 0.45, 0.35), Color(0.5, 0.85, 0.45), Color(
 const DOOR_CLOSE_DELAY := 0.25
 
 const DEPTH := 2.0
-const MERGEABLE := "#pngt^xza"
+const MERGEABLE := "#pngt^xzauiy"
+const LEVER_CHARS := "jkl"     # palanca del canal q w e (se queda puesta)
+const ELEVATOR_CHARS := "uiy"  # ascensor del canal q w e
+const ELEVATOR_SPEED := 3.0
+const ELEVATOR_DELAY := 1.0   # segundos que tiembla antes de arrancar
 
 # Causalidad: lo que se hace en el Pasado deja huella en el Presente.
 const CRATE_PUSH_SPEED := 3.2
@@ -68,15 +73,25 @@ var _door_timer := [0.0, 0.0, 0.0]
 ## Quién mueve las cajas en este teléfono: la Lía del Pasado (o el jugador en solitario).
 ## En el teléfono del Presente solo se recolocan con lo que manda la compañera.
 var crate_authority := true
+## Marcadores del mapa para otros sistemas (p. ej. el jefe): carácter -> Array[Vector3] (centro de celda).
+const MARKER_CHARS := "KF"
+var markers := {}
 var _seeds: Array = []        # {feet, planted, sprout, cells: Array[{body, shape}], trunk}
 var _tree_runs: Array = []    # copas leídas del mapa, se reparten entre semillas al acabar
 var _crates: Array = []       # {body, mesh, origin, vy, target, mats, sent, send_t}
 var _crate_cast_h: BoxShape3D
+var lever_on := [false, false, false]
+var elevator_rise := [4.0, 4.0, 4.0]   # celdas que sube cada canal (@ascensor_q ...)
+var _levers: Array = []       # {ch, pivot, hint, inside}
+var _elevators: Array = []    # {body, ch, base, rise, half}
 var _crate_cast_v: BoxShape3D
 
 
 func build(path: String) -> void:
 	var lines := Game.read_map(path)
+	var dirs := Game.read_directives(path)
+	for i in 3:
+		elevator_rise[i] = float(dirs.get("ascensor_" + "qwe"[i], "4"))
 	var h := lines.size()
 	max_y = h
 	for r in h:
@@ -128,6 +143,8 @@ func _make_run(ch: String, col: int, length: int, y: float) -> void:
 			_hazard(center, col, length, y, TimeManager.LAYER_HAZARD_PAST, ch, TimeManager.Era.PAST)
 		"z":
 			_hazard(center, col, length, y, TimeManager.LAYER_HAZARD_PRESENT, ch, TimeManager.Era.PRESENT)
+		"u", "i", "y":
+			_elevator(center, length, ELEVATOR_CHARS.find(ch))
 
 
 func _make_single(ch: String, col: int, y: float) -> void:
@@ -156,6 +173,12 @@ func _make_single(ch: String, col: int, y: float) -> void:
 				_plate(feet, PRESENT_PLATE_CHARS.find(ch), TimeManager.Era.PRESENT)
 			elif ch != " " and DOOR_CHARS.contains(ch):
 				_door(Vector3(col, y, 0), DOOR_CHARS.find(ch))
+			elif ch != " " and LEVER_CHARS.contains(ch):
+				_lever(feet, LEVER_CHARS.find(ch))
+			elif ch != " " and MARKER_CHARS.contains(ch):
+				if not markers.has(ch):
+					markers[ch] = []
+				markers[ch].append(Vector3(col, y, 0))
 
 
 func _solid(center: Vector3, length: int, layer: int, ch: String, era: int) -> void:
@@ -293,7 +316,7 @@ func remove_gear(index: int) -> bool:
 	var holder: Node3D = g["holder"]
 	var t := holder.create_tween()
 	t.tween_property(holder, "scale", Vector3.ONE * 1.8, 0.12)
-	t.tween_property(holder, "scale", Vector3.ZERO, 0.12)
+	t.tween_property(holder, "scale", Vector3.ONE * 0.001, 0.12)
 	t.tween_callback(holder.queue_free)
 	(g["area"] as Area3D).queue_free()
 	return true
@@ -397,7 +420,7 @@ func set_remote_plates(mask: int) -> void:
 
 
 func _plate_on(ch: int) -> bool:
-	return _plate_count[ch] > 0 or remote_plate_mask & (1 << ch) != 0
+	return _plate_count[ch] > 0 or remote_plate_mask & (1 << ch) != 0 or lever_on[ch]
 
 
 func _refresh_plate(ch: int) -> void:
@@ -666,6 +689,10 @@ func _crate(center: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if not _seeds.is_empty():
 		_update_seeds()
+	if not _levers.is_empty():
+		_update_levers()
+	if not _elevators.is_empty():
+		_update_elevators(delta)
 	for i in _crates.size():
 		var c: Dictionary = _crates[i]
 		var body: AnimatableBody3D = c["body"]
@@ -678,15 +705,20 @@ func _physics_process(delta: float) -> void:
 func _simulate_crate(i: int, c: Dictionary, body: AnimatableBody3D, delta: float) -> void:
 	var pos := body.position
 	var push := _push_dir(pos)
-	if push != 0.0:
+	# Sondas finas delante y debajo: cast_motion no detecta lo que ya está tocando
+	# (una caja apoyada justo sobre otra la atravesaba poco a poco).
+	if push != 0.0 and not _crate_probe(body, pos + Vector3(push * 0.5, 0, 0), Vector3(0.12, 0.8, 0.8)):
 		var dx := push * CRATE_PUSH_SPEED * delta
 		pos.x += dx * _crate_cast(body, _crate_cast_h, pos, Vector3(dx, 0, 0))
-	c["vy"] = maxf(c["vy"] - CRATE_GRAVITY * delta, -20.0)
-	var dy: float = c["vy"] * delta
-	var f := _crate_cast(body, _crate_cast_v, pos, Vector3(0, dy, 0))
-	if f < 1.0:
-		c["vy"] = 0.0
-	pos.y += dy * f
+	if _crate_probe(body, pos + Vector3(0, -0.5, 0), Vector3(0.86, 0.12, 0.8)):
+		c["vy"] = 0.0   # apoyada
+	else:
+		c["vy"] = maxf(c["vy"] - CRATE_GRAVITY * delta, -20.0)
+		var dy: float = c["vy"] * delta
+		var f := _crate_cast(body, _crate_cast_v, pos, Vector3(0, dy, 0))
+		if f < 1.0:
+			c["vy"] = 0.0
+		pos.y += dy * f
 	if pos.y < min_y - 3.0 or _crate_in_hazard(body, pos):
 		pos = c["origin"]   # cayó al foso: vuelve a su sitio
 		c["vy"] = 0.0
@@ -729,6 +761,18 @@ func _crate_cast(body: AnimatableBody3D, shape: Shape3D, pos: Vector3, motion: V
 	return get_world_3d().direct_space_state.cast_motion(q)[0]
 
 
+## ¿Hay algo sólido (compartido o del Pasado) en esta caja fina? Excluye la propia caja.
+func _crate_probe(body: AnimatableBody3D, center: Vector3, size: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	q.shape = sh
+	q.transform = Transform3D(Basis(), center)
+	q.collision_mask = TimeManager.bit(TimeManager.LAYER_SHARED) | TimeManager.bit(TimeManager.LAYER_PAST)
+	q.exclude = [body.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
 func _crate_in_hazard(body: AnimatableBody3D, pos: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _crate_cast_v
@@ -755,6 +799,166 @@ func crate_positions() -> Array:
 	for c in _crates:
 		out.append((c["body"] as Node3D).position)
 	return out
+
+
+# --- Palancas y ascensores ----------------------------------------------------
+
+## Palanca del canal `ch`: con Lía al lado, pulsar abajo la cambia y se queda así.
+## Activa su canal igual que un botón pisado (puertas Q W E y ascensores u i y).
+func _lever(feet: Vector3, ch: int) -> void:
+	var base := _box_mesh(Vector3(0.8, 0.2, 0.9), feet + Vector3(0, 0.1, 0))
+	base.material_override = _mat(Color(0.3, 0.27, 0.25))
+	var pivot := Node3D.new()
+	pivot.position = feet + Vector3(0, 0.2, 0)
+	add_child(pivot)
+	var stick := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.05
+	sm.bottom_radius = 0.06
+	sm.height = 0.8
+	stick.mesh = sm
+	stick.position.y = 0.4
+	stick.material_override = _mat(Color(0.45, 0.4, 0.35))
+	pivot.add_child(stick)
+	var knob := MeshInstance3D.new()
+	var km := SphereMesh.new()
+	km.radius = 0.14
+	km.height = 0.28
+	knob.mesh = km
+	knob.position.y = 0.82
+	var kmat := _mat(CHANNEL_COLORS[ch])
+	kmat.emission_enabled = true
+	kmat.emission = CHANNEL_COLORS[ch] * 0.5
+	knob.material_override = kmat
+	pivot.add_child(knob)
+	pivot.rotation.z = deg_to_rad(35)
+	var hint := Label3D.new()
+	hint.text = "▼ palanca"
+	hint.font_size = 48
+	hint.pixel_size = 0.006
+	hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hint.no_depth_test = true
+	hint.modulate = CHANNEL_COLORS[ch].lightened(0.3)
+	hint.outline_size = 10
+	hint.position = feet + Vector3(0, 2.1, 0.5)
+	hint.visible = false
+	add_child(hint)
+	var lv := {"ch": ch, "pivot": pivot, "hint": hint, "inside": false}
+	_levers.append(lv)
+	var area := _trigger(feet + Vector3(0, 0.6, 0), Vector3(1.3, 1.2, 1.0))
+	area.body_entered.connect(func(b: Node3D) -> void:
+		if b is Player:
+			lv["inside"] = true)
+	area.body_exited.connect(func(b: Node3D) -> void:
+		if b is Player:
+			lv["inside"] = false)
+
+
+func _update_levers() -> void:
+	var can := player is Player and not (player as Player).is_dead() and (player as Player).input_enabled
+	for lv in _levers:
+		var here: bool = can and lv["inside"]
+		(lv["hint"] as Label3D).visible = here
+		if here and Input.is_action_just_pressed("move_down"):
+			set_lever(lv["ch"], not lever_on[lv["ch"]], true)
+			lever_changed.emit(lv["ch"], lever_on[lv["ch"]])
+
+
+## Pone todas las palancas del canal `ch` (aquí o porque lo hizo la compañera).
+func set_lever(ch: int, on: bool, animate: bool) -> void:
+	lever_on[ch] = on
+	for lv in _levers:
+		if lv["ch"] != ch:
+			continue
+		var pivot: Node3D = lv["pivot"]
+		var target := deg_to_rad(-35 if on else 35)
+		if animate:
+			pivot.create_tween().tween_property(pivot, "rotation:z", target, 0.15)
+		else:
+			pivot.rotation.z = target
+	_refresh_plate(ch)
+
+
+## Ascensor del canal `ch`: plataforma compartida que sube `@ascensor_<q|w|e> <celdas>`
+## (negativo = baja) mientras su canal está activo, y vuelve cuando no.
+func _elevator(center: Vector3, length: int, ch: int) -> void:
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = true
+	body.collision_layer = TimeManager.bit(TimeManager.LAYER_SHARED)
+	body.collision_mask = 0
+	body.position = center
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(length, 1.0, 1.0)
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(length, 0.9, DEPTH * 0.9)
+	mi.mesh = bm
+	var m := _mat(CHANNEL_COLORS[ch].lerp(Color(0.55, 0.55, 0.6), 0.55))
+	m.metallic = 0.6
+	mi.material_override = m
+	body.add_child(mi)
+	# Franja del color del canal
+	var stripe := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(length * 0.9, 0.12, DEPTH * 0.92)
+	stripe.mesh = sm
+	stripe.position.y = 0.2
+	var smat := _mat(CHANNEL_COLORS[ch])
+	smat.emission_enabled = true
+	smat.emission = CHANNEL_COLORS[ch] * 0.4
+	stripe.material_override = smat
+	body.add_child(stripe)
+	var rise: float = elevator_rise[ch]
+	# Guía vertical (riel) que muestra el recorrido
+	var lo := minf(center.y, center.y + rise)
+	var rail := _box_mesh(Vector3(0.12, absf(rise) + 1.0, 0.12), Vector3(center.x, lo + absf(rise) * 0.5, -DEPTH * 0.5))
+	rail.material_override = _mat(Color(0.35, 0.33, 0.33))
+	_elevators.append({"body": body, "ch": ch, "base": center.y, "rise": rise, "half": length * 0.5, "x": center.x, "on": false, "wait": 0.0})
+
+
+func _update_elevators(delta: float) -> void:
+	for e in _elevators:
+		var body: AnimatableBody3D = e["body"]
+		var on := _plate_on(e["ch"])
+		if on != e["on"]:
+			e["on"] = on
+			e["wait"] = ELEVATOR_DELAY   # tiembla un momento antes de moverse: da tiempo a subirse
+		var y := body.position.y
+		if e["wait"] > 0.0:
+			e["wait"] -= delta
+			body.position.x = e["x"] + sin(e["wait"] * 60.0) * 0.03
+			if e["wait"] <= 0.0:
+				body.position.x = e["x"]
+			continue
+		var target: float = e["base"] + (e["rise"] if on else 0.0)
+		var dy := clampf(target - y, -ELEVATOR_SPEED * delta, ELEVATOR_SPEED * delta)
+		if dy < 0.0 and _player_under(body.position, e["half"]):
+			dy = 0.0   # no aplastar a Lía
+		if absf(dy) < 0.0001:
+			continue
+		# Lleva consigo las cajas apoyadas encima
+		if crate_authority:
+			var top := y + 0.5
+			for c in _crates:
+				var cb: AnimatableBody3D = c["body"]
+				if absf(cb.position.y - 0.48 - top) < 0.12 and absf(cb.position.x - body.position.x) < e["half"] + 0.3:
+					cb.position.y += dy
+		body.position.y = y + dy
+
+
+func _player_under(pos: Vector3, half: float) -> bool:
+	if not (player is Player):
+		return false
+	var p := player.global_position
+	return absf(p.x - pos.x) < half + Player.RADIUS and p.y + Player.HEIGHT > pos.y - 0.6 and p.y < pos.y
+
+
+func lever_states() -> Array:
+	return lever_on.duplicate()
 
 
 # --- Visuales por época ---------------------------------------------------

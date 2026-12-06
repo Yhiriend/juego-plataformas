@@ -1,0 +1,19 @@
+@titulo Lo que siembras: en el Pasado, pulsa abajo sobre la semilla
+; Mundo 1 · stage 4. Causalidad: s semilla (Pasado: abajo para plantar) -> copas a en el Presente.
+; b caja: se empuja en el Pasado; en el Presente sigue donde la dejaste. 4 botón del Presente -> puerta Q.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                                                       Q                          #
+#                                                       Q                          #
+#                                                       Q                          #
+#           o                                           Q                          #
+#                                                       Q                          #
+#                                                       Q                          #
+#             ###            o                          Q     o                    #
+#             ###                                       Q                          #
+#           aa###                 ##                    Q                          #
+#             ###                 ##                    Q                          #
+#        aa   ###                 ##                    Q  aaa  aaa                #
+# S     s     ###    C  b         ##   C b      4       Qs^^^^^^^^^           G    #
+##################^^################^^############^^################################
+####################################################################################

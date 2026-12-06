@@ -1,5 +1,10 @@
 extends Control
-## Menú de prototipo: elige uno de los stages de prueba.
+## Menú: campaña (Mundo 1), cooperativo y prototipos de las fases 0-2.
+
+const GOLD := Color(1.0, 0.82, 0.45)
+const DIM := Color(0.7, 0.75, 0.85)
+
+var _box: VBoxContainer
 
 
 func _ready() -> void:
@@ -9,44 +14,112 @@ func _ready() -> void:
 	bg.color = Color(0.11, 0.14, 0.2)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", 14)
+	center.add_child(_box)
+	match Game.menu_page:
+		"mundo":
+			_world_page(0)
+		"prototipos":
+			_prototypes_page()
+		_:
+			_main_page()
 
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.add_theme_constant_override("separation", 18)
-	add_child(box)
 
-	var title := Label.new()
-	title.text = "La Aprendiz del Relojero"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
-	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
-	box.add_child(title)
+func _clear() -> void:
+	for c in _box.get_children():
+		_box.remove_child(c)
+		c.queue_free()
 
-	var sub := Label.new()
-	sub.text = "Prototipo · Fase 2"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 24)
-	sub.add_theme_color_override("font_color", Color(0.7, 0.75, 0.85))
-	box.add_child(sub)
 
+func _label(text: String, size: int, c: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	_box.add_child(l)
+	return l
+
+
+func _button(text: String, action: Callable, c := Color.WHITE, h := 80) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(680, h)
+	b.add_theme_font_size_override("font_size", 28)
+	b.add_theme_color_override("font_color", c)
+	b.pressed.connect(action)
+	_box.add_child(b)
+	return b
+
+
+func _main_page() -> void:
+	_clear()
+	Game.menu_page = ""
+	_label("La Aprendiz del Relojero", 52, GOLD)
+	_label("Fase 3 · niveles con cubos", 24, DIM)
+	var first := _button(Game.WORLDS[0]["title"], _world_page.bind(0), GOLD, 96)
+	_button("Cooperativo — 2 teléfonos", Game.goto_lobby)
+	_button("Prototipos (fases 0-2)", _prototypes_page, DIM)
+	first.grab_focus.call_deferred()
+
+
+func _world_page(w: int) -> void:
+	_clear()
+	Game.menu_page = "mundo"
+	var world: Dictionary = Game.WORLDS[w]
+	_label(world["title"], 44, GOLD)
+	var stages: Array = world["stages"]
+	var got := 0
+	var total := 0
+	var first: Button
+	for i in stages.size():
+		var st: Dictionary = stages[i]
+		var info := Game.stage_info(st["path"])
+		got += int(info["gears"])
+		total += int(info["gears_total"])
+		var open := Game.stage_unlocked(w, i)
+		var text: String = st["title"]
+		if not open:
+			text = "🔒  " + text
+		elif info["done"]:
+			text += "    ⚙ %d/%d · %s" % [info["gears"], info["gears_total"], _fmt(info["best"])]
+		var path: String = st["path"]
+		var b := _button(text, func() -> void: Game.play_stage(path), Color.WHITE if open else Color(0.5, 0.52, 0.58), 70)
+		b.disabled = not open
+		if open and not info["done"] and first == null:
+			first = b   # el siguiente por jugar
+	if first == null and _box.get_child_count() > 1:
+		first = _box.get_child(1) as Button
+	_label("Engranajes: %d/%d" % [got, total], 24, DIM)
+	_button("← Volver", _main_page, DIM, 64)
+	if first:
+		first.grab_focus.call_deferred()
+
+
+func _prototypes_page() -> void:
+	_clear()
+	Game.menu_page = "prototipos"
+	_label("Prototipos", 44, GOLD)
 	var first: Button
 	for lv in Game.LEVELS:
-		var b := Button.new()
-		b.text = lv["title"]
-		b.custom_minimum_size = Vector2(620, 84)
-		b.add_theme_font_size_override("font_size", 30)
 		var path: String = lv["path"]
-		b.pressed.connect(func() -> void: Game.goto_level(path))
-		box.add_child(b)
+		var b := _button(lv["title"], func() -> void: Game.play_prototype(path))
 		if first == null:
 			first = b
-	var coop := Button.new()
-	coop.text = "4 · Cooperativo — 2 teléfonos"
-	coop.custom_minimum_size = Vector2(620, 84)
-	coop.add_theme_font_size_override("font_size", 30)
-	coop.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
-	coop.pressed.connect(Game.goto_lobby)
-	box.add_child(coop)
+	_button("← Volver", _main_page, DIM, 64)
 	first.grab_focus.call_deferred()
+
+
+func _fmt(t: float) -> String:
+	if t <= 0.0:
+		return "--:--"
+	return "%02d:%04.1f" % [int(t) / 60, fmod(t, 60.0)]

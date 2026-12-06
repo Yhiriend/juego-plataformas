@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## HUD: época, engranajes, muertes, tiempo; destello al cambiar de época; indicadores de
-## grabación de eco, rebobinado y energía de la linterna; fundidos; resultados.
+## grabación de eco y energía de la linterna; fundidos; resultados.
 
 var gears_total := 0
 
@@ -100,12 +100,13 @@ func _style(l: Label, size: int) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func update_stats(era: String, gears: int, deaths: int, t: float) -> void:
+## `lives` < 0: sin vidas (coop), se muestran las muertes.
+func update_stats(era: String, gears: int, deaths: int, t: float, lives := -1) -> void:
 	var parts := []
 	if era != "":
 		parts.append(era)
 	parts.append("Engranajes %d/%d" % [gears, gears_total])
-	parts.append("Muertes %d" % deaths)
+	parts.append(("Vidas %d" % lives) if lives >= 0 else ("Muertes %d" % deaths))
 	parts.append(_fmt(t))
 	_stats.text = "     ".join(parts)
 

@@ -1,5 +1,5 @@
 extends Node3D
-## Stage lateral: arma nivel, jugador, cámara, ambiente por época, ecos, rebobinado,
+## Stage lateral: arma nivel, jugador, cámara, ambiente por época, ecos, vidas,
 ## HUD y controles táctiles.
 
 const HUD := preload("res://scripts/ui/hud.gd")
@@ -20,7 +20,7 @@ const BACKDROP := {
 	TimeManager.Era.PRESENT: Color(0.62, 0.70, 0.80),
 	TimeManager.Era.PAST: Color(1.0, 0.84, 0.66),
 }
-const DEATH_REWIND_SPEED := 4   # frames de historial por frame al morir
+const LIVES := 3   # al morir con vidas, vuelve al checkpoint; sin vidas, el stage empieza de nuevo
 
 var level: LevelBuilder
 var player: Player
@@ -43,12 +43,14 @@ const PING_MARKER_TIME := 2.5
 var checkpoint_pos: Vector3
 var checkpoint_era: int = TimeManager.Era.PRESENT
 var deaths := 0
+var lives := LIVES
 var gears := 0
 var elapsed := 0.0
 var finished := false
 var _cam_focus := Vector3.ZERO
 var _cam_locked := false
-var _death_rewind_left := 0   # >0 mientras rebobina tras morir
+var chase: ChaseWall          # muro de la persecución (@persecucion)
+var boss: Node3D              # jefe del mundo (@jefe)
 
 
 func _ready() -> void:
@@ -98,6 +100,14 @@ func _ready() -> void:
 
 	TimeManager.era_changed.connect(_on_era_changed)
 	_on_era_changed(TimeManager.era, false)
+	if directives.has("persecucion") and not coop:
+		chase = ChaseWall.new()
+		add_child(chase)
+		chase.setup(self, float(directives["persecucion"]) if directives["persecucion"] != "" else 4.0, level.spawn.x, level.max_y)
+	if directives.get("jefe", "") == "arbol" and not coop:
+		boss = AncestralTree.new()
+		add_child(boss)
+		boss.setup(self)
 	if coop:
 		_setup_coop()
 	hud.fade_in()
@@ -110,44 +120,14 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	if coop:
-		var flags := (RemotePlayer.FLAG_DEAD if player.is_dead() and _death_rewind_left <= 0 else 0) \
-			| (RemotePlayer.FLAG_REWINDING if player.rewinding else 0)
+		var flags := RemotePlayer.FLAG_DEAD if player.is_dead() else 0
 		Net.send_state(delta, player.global_position, player.facing, flags)
-	# Rebobinado tras morir: vuelve al último suelo seguro
-	if _death_rewind_left > 0:
-		var steps := mini(DEATH_REWIND_SPEED, _death_rewind_left)
-		player.rewind_steps(steps)
-		_death_rewind_left -= steps
-		if _death_rewind_left <= 0:
-			_end_rewind()
-		return
-	# Rebobinado manual (mantener deslizado / tecla Q)
-	if finished or player.is_dead():
-		return
-	if Input.is_action_pressed("rewind") and player.has_history():
-		if not player.rewinding:
-			player.set_rewinding(true)
-			hud.set_rewinding(true)
-		player.rewind_steps(Player.REWIND_SPEED)
-	elif player.rewinding:
-		_end_rewind()
-
-
-func _end_rewind() -> void:
-	player.set_rewinding(false)
-	hud.set_rewinding(false)
-	if player.is_dead():
-		player.revive()
-	# Si al terminar quedó dentro de algo (puerta cerrada, etc.), al checkpoint
-	if player.overlaps_solid_of_current_era():
-		TimeManager.set_era(checkpoint_era)
-		player.respawn(checkpoint_pos)
 
 
 func _process(delta: float) -> void:
 	if not finished and not hud.dialog_open():
 		elapsed += delta
-	hud.update_stats(TimeManager.era_name(), gears, deaths, elapsed)
+	hud.update_stats(TimeManager.era_name(), gears, deaths, elapsed, -1 if coop else lives)
 	hud.set_recording(player.recording, player.recording_progress())
 
 	if Input.is_action_just_pressed("menu"):
@@ -163,6 +143,8 @@ func _process(delta: float) -> void:
 	if finished and (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("time")):
 		if coop:
 			Net.request_continue()   # siguiente stage coop (o repetir)
+		elif Game.stage_key != "":
+			Game.continue_campaign()
 		else:
 			_restart()
 		return
@@ -172,10 +154,13 @@ func _process(delta: float) -> void:
 	if _cam_locked:
 		return
 	# Cámara: sigue con anticipación hacia donde mira el jugador
-	if not player.is_dead() or _death_rewind_left > 0:
+	if not player.is_dead():
 		var target := player.global_position + Vector3(player.facing * 2.5, 1.8, 0)
 		_cam_focus = _cam_focus.lerp(target, 1.0 - exp(-4.0 * delta))
-	_cam_focus.x = clampf(_cam_focus.x, level.min_x + 10.0, level.max_x - 10.0)
+	if level.max_x - level.min_x < 21.0:
+		_cam_focus.x = (level.min_x + level.max_x) * 0.5 - 0.5   # stage estrecho (escalada): centrado
+	else:
+		_cam_focus.x = clampf(_cam_focus.x, level.min_x + 10.0, level.max_x - 10.0)
 	_cam_focus.y = clampf(_cam_focus.y, 6.0, level.max_y)
 	camera.global_position = _cam_focus + Vector3(0, 1.2, 20.0)
 	camera.look_at(_cam_focus)
@@ -238,7 +223,7 @@ func _on_era_changed(era: int, animate := true) -> void:
 	t.tween_property(env, "fog_light_color", SKY[era], dur)
 	t.tween_property(sun, "light_color", SUN[era], dur)
 	t.tween_property(backdrop_mat, "albedo_color", BACKDROP[era], dur)
-	if animate and not player.rewinding and _death_rewind_left <= 0:
+	if animate:
 		hud.flash(SUN[era])
 
 
@@ -272,20 +257,29 @@ func _set_own_echo(frames: Array) -> void:
 	add_child(echo)
 
 
+## La carcoma alcanzó a Lía: muere como con cualquier peligro.
+func chase_caught() -> void:
+	player.die()
+
+
 func _on_player_died() -> void:
 	deaths += 1
 	_death_burst(player.global_position + Vector3(0, 0.75, 0))
+	# En coop no hay vidas: siempre se vuelve al checkpoint (reiniciar desincronizaría a las dos).
+	if not coop and lives <= 0:
+		_flash_status("Sin vidas: el stage empieza de nuevo", Color(1.0, 0.55, 0.45), 2.0)
+		await get_tree().create_timer(1.3).timeout
+		get_tree().reload_current_scene()
+		return
+	if not coop:
+		lives -= 1
 	await get_tree().create_timer(0.25).timeout
-	var frames := player.frames_to_safe_point()
-	if frames > 0:
-		# Rebobina hasta el último suelo seguro
-		player.set_rewinding(true)
-		hud.set_rewinding(true)
-		_death_rewind_left = frames
-	else:
-		TimeManager.set_era(checkpoint_era)
-		player.respawn(checkpoint_pos)
-		_cam_focus = checkpoint_pos + Vector3(player.facing * 2.5, 1.8, 0)
+	hud.fade_in(0.3)
+	TimeManager.set_era(checkpoint_era)
+	player.respawn(checkpoint_pos)
+	_cam_focus = checkpoint_pos + Vector3(player.facing * 2.5, 1.8, 0)
+	if chase:
+		chase.reset_to(checkpoint_pos.x)
 
 
 func _death_burst(pos: Vector3) -> void:
@@ -302,7 +296,7 @@ func _death_burst(pos: Vector3) -> void:
 		var dir := Vector3(cos(i * TAU / 10.0), sin(i * TAU / 10.0), 0)
 		var t := mi.create_tween().set_parallel(true)
 		t.tween_property(mi, "position", pos + dir * 1.4, 0.3).set_ease(Tween.EASE_OUT)
-		t.tween_property(mi, "scale", Vector3.ZERO, 0.3)
+		t.tween_property(mi, "scale", Vector3.ONE * 0.001, 0.3)
 		t.chain().tween_callback(mi.queue_free)
 
 
@@ -316,7 +310,8 @@ func _on_goal() -> void:
 		return
 	finished = true
 	player.input_enabled = false
-	hud.show_results(elapsed, deaths, gears)
+	Game.record_stage(gears, level.gears_total, elapsed)
+	hud.show_results(elapsed, deaths, gears, "Salta para continuar" if Game.stage_key != "" else "Salta para repetir")
 
 
 ## Entrada a cueva: la cámara sube y gira hasta quedar cenital, y carga el stage top-down.
@@ -348,6 +343,7 @@ func _setup_coop() -> void:
 	level.plate_mask_changed.connect(Net.send_plates)
 	level.crate_authority = Net.my_era() == TimeManager.Era.PAST   # el Presente no cambia el pasado
 	level.crate_moved.connect(Net.send_crate)
+	level.lever_changed.connect(Net.send_lever)
 	level.seed_planted.connect(_on_seed_planted)
 	level.goal_left.connect(_on_goal_left)
 	player.pinged.connect(_on_ping)
@@ -449,6 +445,10 @@ func on_partner_seed(index: int) -> void:
 		_flash_status("%s plantó una semilla: ¡ha crecido un árbol!" % Net.partner_name(), Color(0.6, 1.0, 0.6))
 
 
+func on_partner_lever(ch: int, on: bool) -> void:
+	level.set_lever(ch, on, true)
+
+
 func on_partner_crate(index: int, pos: Vector3) -> void:
 	level.set_crate(index, pos, false)
 
@@ -503,6 +503,7 @@ func resume_data() -> Dictionary:
 		"plates": level._local_mask,
 		"seeds": level.planted_seeds(),
 		"crates": level.crate_positions(),
+		"levers": level.lever_states(),
 		"echo_host": Net.pack_frames(echo.frames) if is_instance_valid(echo) else {},
 		"echo_guest": Net.pack_frames(partner_echo.frames) if is_instance_valid(partner_echo) else {},
 	}
@@ -517,6 +518,9 @@ func _apply_resume(data: Dictionary, move: bool) -> void:
 	level.set_remote_plates(int(data.get("plates", 0)))
 	for i in data.get("seeds", []):
 		level.plant(int(i), false)
+	var levers: Array = data.get("levers", [])
+	for i in levers.size():
+		level.set_lever(i, levers[i], false)
 	var crates: Array = data.get("crates", [])
 	for i in crates.size():
 		level.set_crate(i, crates[i], true)

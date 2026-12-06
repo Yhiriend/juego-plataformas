@@ -13,6 +13,22 @@ const COOP_LEVELS := [
 	{"title": "D · Causalidad: lo que siembras", "path": "res://levels/w0_coop_causa.txt"},
 ]
 
+## Mundos de la campaña (Fase 3: primero niveles con cubos, el arte después).
+const WORLDS := [
+	{"title": "Mundo 1 · Bosque del Brote", "stages": [
+		{"title": "1 · El brote", "path": "res://levels/w1_1_brote.txt"},
+		{"title": "2 · Zarzas y raíces", "path": "res://levels/w1_2_zarzas.txt"},
+		{"title": "3 · El roble hueco (escalada)", "path": "res://levels/w1_3_roble.txt"},
+		{"title": "4 · Madriguera de raíces", "path": "res://levels/w1_3_madriguera_entrada.txt"},
+		{"title": "5 · Lo que siembras", "path": "res://levels/w1_4_semillas.txt"},
+		{"title": "6 · El aserradero", "path": "res://levels/w1_5_aserradero.txt"},
+		{"title": "7 · ¡Huye de la carcoma!", "path": "res://levels/w1_6_persecucion.txt"},
+		{"title": "Jefe · El Árbol Ancestral", "path": "res://levels/w1_jefe.txt"},
+	]},
+]
+const SAVE_PATH := "user://progreso.cfg"
+
+## Prototipos de las fases 0-2 (menú → Prototipos).
 const LEVELS := [
 	{"title": "1 · Luz — Dos Épocas", "path": "res://levels/w0_prototipo.txt"},
 	{"title": "2 · Ecos — Grábate y coopera contigo", "path": "res://levels/w0_ecos.txt"},
@@ -20,6 +36,12 @@ const LEVELS := [
 ]
 
 var level_path := ""
+## Stage de la campaña que se está jugando (su primer archivo). "" = prototipo o coop.
+## En los stages de varias partes (entrada lateral + cueva) sigue siendo el de la entrada.
+var stage_key := ""
+## Página del menú al volver: "" (principal), "mundo" o "prototipos".
+var menu_page := ""
+var _save := ConfigFile.new()
 
 
 func _ready() -> void:
@@ -29,19 +51,82 @@ func _ready() -> void:
 	_add_action("move_down", [KEY_S, KEY_DOWN], [JOY_BUTTON_DPAD_DOWN])
 	_add_action("jump", [KEY_SPACE, KEY_W, KEY_UP], [JOY_BUTTON_A])
 	_add_action("time", [KEY_SHIFT, KEY_E], [JOY_BUTTON_X, JOY_BUTTON_B])
-	_add_action("rewind", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER])
 	_add_action("restart", [KEY_R], [JOY_BUTTON_START])
 	_add_action("menu", [KEY_ESCAPE], [JOY_BUTTON_BACK])
 	_add_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_add_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_add_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)
 	_add_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
+	_save.load(SAVE_PATH)
 
 
 func goto_level(path: String) -> void:
 	level_path = path
 	var mode: String = read_directives(path).get("modo", "lateral")
 	get_tree().change_scene_to_file.call_deferred(TOPDOWN_SCENE if mode == "topdown" else SIDE_SCENE)
+
+
+## Juega un stage de la campaña.
+func play_stage(path: String) -> void:
+	stage_key = path
+	menu_page = "mundo"
+	goto_level(path)
+
+
+## Juega un prototipo (no guarda progreso).
+func play_prototype(path: String) -> void:
+	stage_key = ""
+	menu_page = "prototipos"
+	goto_level(path)
+
+
+## Al completar un stage de la campaña: guarda completado, engranajes y mejor tiempo.
+func record_stage(gears: int, gears_total: int, time: float) -> void:
+	if stage_key == "":
+		return
+	_save.set_value(stage_key, "done", true)
+	_save.set_value(stage_key, "gears", maxi(gears, int(_save.get_value(stage_key, "gears", 0))))
+	_save.set_value(stage_key, "gears_total", gears_total)
+	var best: float = _save.get_value(stage_key, "best", 0.0)
+	if best <= 0.0 or time < best:
+		_save.set_value(stage_key, "best", time)
+	_save.save(SAVE_PATH)
+
+
+func stage_info(path: String) -> Dictionary:
+	return {
+		"done": _save.get_value(path, "done", false),
+		"gears": _save.get_value(path, "gears", 0),
+		"gears_total": _save.get_value(path, "gears_total", 3),
+		"best": _save.get_value(path, "best", 0.0),
+	}
+
+
+## Un stage está disponible si es el primero de su mundo, si el anterior está completado
+## o si ya se completó (al añadir stages nuevos no se cierran los ya jugados).
+func stage_unlocked(world: int, index: int) -> bool:
+	if index == 0 or stage_info(WORLDS[world]["stages"][index]["path"])["done"]:
+		return true
+	return stage_info(WORLDS[world]["stages"][index - 1]["path"])["done"]
+
+
+## Siguiente stage de la campaña tras `stage_key` ("" si era el último o no es campaña).
+func next_stage() -> String:
+	for w in WORLDS:
+		var stages: Array = w["stages"]
+		for i in stages.size():
+			if stages[i]["path"] == stage_key:
+				return stages[i + 1]["path"] if i + 1 < stages.size() else ""
+	return ""
+
+
+## Tras ver los resultados: siguiente stage, o el menú del mundo si era el último.
+func continue_campaign() -> void:
+	var n := next_stage()
+	if n != "":
+		play_stage(n)
+	else:
+		goto_menu()
 
 
 func goto_menu() -> void:

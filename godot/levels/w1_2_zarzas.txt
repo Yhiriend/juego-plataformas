@@ -1,0 +1,18 @@
+@titulo Zarzas y raíces: cada peligro vive en una época
+; Mundo 1 · stage 2. Peligros de una sola época: x hiere en el Pasado, z en el Presente.
+; #  compartido   p  PASADO   n  PRESENTE   g hojas PRESENTE   t tronco   ^ pinchos   x zarzas PASADO   z peligro PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje
+#                                                                                          #
+#                                                           C                              #
+#                                                          ###                             #
+#            nn                       p                o   ###                             #
+#            nn                       p                 nnn###                             #
+#            nn                       p             x      ###                             #
+#            nn                       p             ppp    ###                             #
+#            nn                       p                    ###            o                #
+#            nn     o                 p                 nnn###                             #
+#            nn                       p                    ###                             #
+#            nn                       p             ppp    ###           nnn               #
+# S   xxxx   nn  xxxxxxx  C  zzzzzzz  p  zzzzzzz C         ###    xxxxx zzzzz xxxxx    G   #
+############################################################################################
+############################################################################################

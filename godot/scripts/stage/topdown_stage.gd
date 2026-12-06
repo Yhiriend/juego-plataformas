@@ -42,6 +42,7 @@ var checkpoint := Vector3.ZERO
 var gears := 0
 var gears_total := 0
 var deaths := 0
+var lives := 3   # al morir con vidas, al farol; sin vidas, el stage empieza de nuevo
 var elapsed := 0.0
 var finished := false
 
@@ -543,7 +544,7 @@ func _process(delta: float) -> void:
 			n.rotate_y(delta * 2.0)
 	if not finished and not hud.dialog_open():
 		elapsed += delta
-	hud.update_stats("", gears, deaths, elapsed)
+	hud.update_stats("", gears, deaths, elapsed, -1 if coop else lives)
 	if not guide:
 		hud.set_energy(player.energy / TopDownPlayer.ENERGY_MAX, player.holding)
 
@@ -560,6 +561,8 @@ func _process(delta: float) -> void:
 	if finished and Input.is_action_just_pressed("time"):
 		if coop:
 			Net.request_continue()
+		elif Game.stage_key != "":
+			Game.continue_campaign()
 		else:
 			_restart()
 		return
@@ -604,6 +607,13 @@ func _on_flash(radius: float) -> void:
 
 func _on_player_died() -> void:
 	deaths += 1
+	if not coop and lives <= 0:
+		hud.set_status("Sin vidas: el stage empieza de nuevo", Color(1.0, 0.55, 0.45))
+		await get_tree().create_timer(1.3).timeout
+		get_tree().reload_current_scene()
+		return
+	if not coop:
+		lives -= 1
 	await get_tree().create_timer(0.45).timeout
 	hud.fade_in(0.3)
 	player.respawn(checkpoint)
@@ -621,7 +631,8 @@ func _on_goal() -> void:
 		return
 	finished = true
 	player.input_enabled = false
-	hud.show_results(elapsed, deaths, gears, "Luz para repetir")
+	Game.record_stage(gears, gears_total, elapsed)
+	hud.show_results(elapsed, deaths, gears, "Luz para continuar" if Game.stage_key != "" else "Luz para repetir")
 
 
 func _on_goal_left() -> void:

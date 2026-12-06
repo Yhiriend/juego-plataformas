@@ -1,0 +1,18 @@
+@modo topdown
+@titulo La madriguera: mantén la luz para abrir el Pasado
+; Mundo 1 · stage 3 (cueva). Vista cenital: columna = X, fila = Z.
+; #  muro   p  muro del PASADO (sólido dentro del halo)   n  raíces del PRESENTE (se abren con el halo)
+; _  vacío  =  puente del PASADO (solo dentro del halo)   L farol   E sombra   S inicio   G meta   o engranaje
+##################################################
+#        #         # ________ #          p       #
+#        #      E  # ___o____ #  E     o p       #
+#  L     #         # ___=____ #          p       #
+#        #         # ___=____ #          p       #
+#        n         n ___=____ n          p       #
+#  S     n         n ======== n    L     p    G  #
+#        n         n ________ n          p       #
+#        # #nnnnn# # ________ #          p       #
+#        # #     # # ________ #          p       #
+#        # #  o  # # ________ #       E  p   E   #
+#        # #     # # ________ #          p       #
+##################################################

@@ -1,0 +1,85 @@
+class_name ChaseWall
+extends Node3D
+## Persecución (directiva `@persecucion <velocidad>`): un muro de carcoma avanza hacia la
+## derecha. Si alcanza a Lía, vuelve al último checkpoint y el muro retrocede con ella.
+
+const START_DELAY := 1.2   # segundos antes de empezar a avanzar
+const BEHIND := 9.0        # distancia a la que reaparece detrás de Lía
+const COLOR := Color(0.32, 0.16, 0.28)
+const EDGE := Color(0.85, 0.35, 0.55)
+
+var speed := 4.0
+var front := 0.0           # x del frente del muro
+var stage: Node3D
+var _wait := START_DELAY
+var _body: MeshInstance3D
+var _edge_mat: StandardMaterial3D
+var _chunks: Array[Node3D] = []
+
+
+func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
+	stage = st
+	speed = spd
+	front = start_x - BEHIND
+	_body = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(30.0, height + 8.0, 4.0)
+	_body.mesh = bm
+	_body.position = Vector3(-15.0, height * 0.5, 0)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = COLOR
+	m.roughness = 1.0
+	_body.material_override = m
+	add_child(_body)
+	var edge := MeshInstance3D.new()
+	var em := BoxMesh.new()
+	em.size = Vector3(0.25, height + 8.0, 4.2)
+	edge.mesh = em
+	edge.position = Vector3(0, height * 0.5, 0)
+	_edge_mat = StandardMaterial3D.new()
+	_edge_mat.albedo_color = EDGE
+	_edge_mat.emission_enabled = true
+	_edge_mat.emission = EDGE * 0.8
+	edge.material_override = _edge_mat
+	add_child(edge)
+	# Trozos de madera carcomida que giran en el frente
+	for i in 9:
+		var c := MeshInstance3D.new()
+		var cb := BoxMesh.new()
+		cb.size = Vector3.ONE * randf_range(0.25, 0.55)
+		c.mesh = cb
+		c.material_override = m
+		c.position = Vector3(randf_range(-0.6, 0.4), randf_range(0.0, height), randf_range(-1.0, 1.0))
+		add_child(c)
+		_chunks.append(c)
+	position.x = front
+
+
+func _physics_process(delta: float) -> void:
+	var p: Player = stage.player
+	for c in _chunks:
+		c.rotate_z(delta * 3.0)
+		c.rotate_x(delta * 2.0)
+	_edge_mat.emission_energy_multiplier = 0.8 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
+	if stage.finished or p.is_dead() or p.rewinding:
+		return
+	if _wait > 0.0:
+		_wait -= delta
+		return
+	front += speed * delta
+	position.x = front
+	if p.global_position.x - Player.RADIUS < front:
+		stage.chase_caught()
+
+
+## Tras reaparecer en `x`, el muro queda por detrás de Lía.
+func pull_back(x: float, pause := 0.0) -> void:
+	front = minf(front, x - BEHIND * 0.6)
+	position.x = front
+	_wait = maxf(_wait, pause)
+
+
+func reset_to(x: float) -> void:
+	front = x - BEHIND
+	position.x = front
+	_wait = START_DELAY
