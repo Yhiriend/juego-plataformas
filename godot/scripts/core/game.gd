@@ -60,6 +60,7 @@ const WORLDS := [
 		{"title": "4 · Las bodegas", "path": "res://levels/w2_4_bodegas.txt"},
 		{"title": "5 · Las esclusas", "path": "res://levels/w2_5_esclusas.txt"},
 		{"title": "6 · Corrientes", "path": "res://levels/w2_6_corrientes.txt"},
+		{"title": "7 · ¡El tsunami!", "path": "res://levels/w2_7_tsunami.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -87,6 +88,7 @@ const LEVELS := [
 	{"title": "Mundo 2 · Las bodegas", "path": "res://levels/w2_4_bodegas.txt"},
 	{"title": "Mundo 2 · Las esclusas", "path": "res://levels/w2_5_esclusas.txt"},
 	{"title": "Mundo 2 · Corrientes", "path": "res://levels/w2_6_corrientes.txt"},
+	{"title": "Mundo 2 · ¡El tsunami!", "path": "res://levels/w2_7_tsunami.txt"},
 ]
 
 var level_path := ""

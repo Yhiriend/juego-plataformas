@@ -1,0 +1,31 @@
+@titulo ¡El tsunami!
+@agua 7 1
+@persecucion 5.5 ola
+@vidas 5
+; Mundo 2 · 7. Persecución: la ola (5,5) persigue a Lía por el puerto. Corriendo (7) se le saca
+; ventaja; nadando (4,5) se pierde. En el Presente el puerto está inundado: los muelles se nadan.
+; Así que se corre en el Pasado y se nada en el Presente solo donde hace falta, y mejor en las
+; corrientes y surtidores del Presente, que van más rápido que la ola.
+; 1) Muelle y canal con zarzas del Pasado: cruzarlo con la corriente del Presente.
+; 2) Peligros del Presente en el muelle (correr en el Pasado) y un muro del Pasado (nadar un tramo
+;    en el Presente). El surtidor del Presente sube al espigón.
+; 3) La dársena: corriente del Presente sobre zarzas del Pasado; el Eco, buceando hasta el fondo.
+; 4) El último muelle, con peligros del Presente.
+; #  compartido   x zarzas PASADO   z peligro PRESENTE   p PASADO   > corriente PRESENTE   A surtidor PRESENTE
+; o engranaje   R Eco   C checkpoint   G meta
+#                                                                                                                    #
+#                                                                                                                    #
+#                                                                                                                    #
+#                                                                                                                    #
+#                                               o                                                                    #
+#                                       pp     AA  C                                                                 #
+#                        o              pp     AA################                                                    #
+#                                       pp     AA################                                                    #
+#                    >>>>>>>>           pp     AA################>>>>>>>>>>>>>>>>>>>>>>                              #
+#  S                 >>>>>>>> zzzzzzz   pp     AA################>>>>>>>>>>>>>>>>>>>>>>    zzzzzzzzzzz          G    #
+#####################>>>>>>>>##################AA################>>>>>>>>>>>>>>>>>>>>>>###############################
+#####################>>>>>>>>##################AA################>>>>>>>>>>>>>>>>>>>>>>###############################
+#####################>>>>>>>>##################AA################>>>>>>>>>>>>>>>>>>>>>>###############################
+#####################>>>>>>>>##################AA################>>>>o>>>>>>>>>>>>>>>>>###############################
+#####################xxxxxxxx##################xx################xxxxxxxxxRxxxxxxxxxxxx###############################
+######################################################################################################################

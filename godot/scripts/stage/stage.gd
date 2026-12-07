@@ -115,6 +115,7 @@ func _ready() -> void:
 		add_child(chase)
 		var args: PackedStringArray = str(directives["persecucion"]).split(" ", false)
 		var spd := float(args[0]) if args.size() > 0 else 4.0
+		chase.wave = args.size() > 1 and args[1] == "ola"
 		if args.size() > 1 and args[1] == "arriba":
 			chase.setup_vertical(self, spd, level.spawn.y, level.max_x)
 		else:

@@ -3,16 +3,20 @@ extends Node3D
 ## Persecución (directiva `@persecucion <velocidad>`): un muro de carcoma avanza hacia la
 ## derecha. Si alcanza a Lía, vuelve al último checkpoint y el muro retrocede con ella.
 ## Con `@persecucion <velocidad> arriba` es una escalada: la carcoma sube desde abajo como un suelo.
+## Con `@persecucion <velocidad> ola` es el tsunami del Mundo 2: el mismo muro, con aspecto de ola.
 
 const START_DELAY := 1.2   # segundos antes de empezar a avanzar
 const BEHIND := 9.0        # distancia a la que reaparece detrás de Lía
 const BELOW := 7.0         # en vertical: distancia a la que reaparece por debajo
 const COLOR := Color(0.32, 0.16, 0.28)
 const EDGE := Color(0.85, 0.35, 0.55)
+const WAVE := Color(0.16, 0.45, 0.75, 0.8)
+const FOAM := Color(0.92, 0.97, 1.0)
 
 var speed := 4.0
 var front := 0.0           # x del frente del muro (y si es vertical)
 var vertical := false
+var wave := false          # aspecto de ola (antes de setup)
 var stage: Node3D
 var _wait := START_DELAY
 var _body: MeshInstance3D
@@ -69,8 +73,10 @@ func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
 	_body.mesh = bm
 	_body.position = Vector3(-15.0, height * 0.5, 0)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = COLOR
-	m.roughness = 1.0
+	m.albedo_color = WAVE if wave else COLOR
+	m.roughness = 0.2 if wave else 1.0
+	if wave:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_body.material_override = m
 	add_child(_body)
 	var edge := MeshInstance3D.new()
@@ -79,18 +85,23 @@ func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
 	edge.mesh = em
 	edge.position = Vector3(0, height * 0.5, 0)
 	_edge_mat = StandardMaterial3D.new()
-	_edge_mat.albedo_color = EDGE
+	var ec := FOAM if wave else EDGE
+	_edge_mat.albedo_color = ec
 	_edge_mat.emission_enabled = true
-	_edge_mat.emission = EDGE * 0.8
+	_edge_mat.emission = ec * (0.4 if wave else 0.8)
 	edge.material_override = _edge_mat
 	add_child(edge)
-	# Trozos de madera carcomida que giran en el frente
-	for i in 9:
+	# Trozos de madera carcomida (o espuma) que giran en el frente
+	var cm := m
+	if wave:
+		cm = StandardMaterial3D.new()
+		cm.albedo_color = FOAM
+	for i in (16 if wave else 9):
 		var c := MeshInstance3D.new()
 		var cb := BoxMesh.new()
 		cb.size = Vector3.ONE * randf_range(0.25, 0.55)
 		c.mesh = cb
-		c.material_override = m
+		c.material_override = cm
 		c.position = Vector3(randf_range(-0.6, 0.4), randf_range(0.0, height), randf_range(-1.0, 1.0))
 		add_child(c)
 		_chunks.append(c)

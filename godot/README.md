@@ -113,6 +113,7 @@ Las directivas al principio del archivo configuran el stage:
 - `@coop`: stage pensado para el cooperativo. Es informativo: lo que aparece en el lobby es la lista `Game.COOP_LEVELS`.
 - `@coop_siguiente <ruta>`: stage coop al que se pasa al completar este.
 - `@esclusa_<q|w|e> <col0> <col1>`: esclusa entre esas columnas (con `@agua`). Su canal (palanca `j k l` o botón) la cierra, y cerrada guarda el agua de la época en que se cerró.
+- `@persecucion <velocidad> ola`: la persecución con aspecto de ola (Mundo 2).
 - `@empieza pasado`: el stage empieza en el Pasado (por defecto, en el Presente; en coop manda la época de cada jugadora).
 - `@agua <presente> <pasado>`: altura de la superficie del agua en cada época (Mundo 2). Lía nada (mantener ▲ sube, abajo bucea) y aguanta 5 s con la cabeza bajo el agua.
 - `@persecucion <velocidad> [arriba]`: un muro de carcoma persigue a Lía (con `arriba`, sube desde abajo como un suelo). Si la alcanza, vuelve al checkpoint.
