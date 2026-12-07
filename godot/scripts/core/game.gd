@@ -68,6 +68,7 @@ const WORLDS := [
 		"requires_title": "El Leviatán", "stages": [
 		{"title": "1 · El primer eco", "path": "res://levels/w3_1_eco.txt"},
 		{"title": "2 · Subirse al eco", "path": "res://levels/w3_2_subirse.txt"},
+		{"title": "3 · El eco del Pasado", "path": "res://levels/w3_3_pasado.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -99,6 +100,7 @@ const LEVELS := [
 	{"title": "Mundo 2 · Jefe: el Leviatán", "path": "res://levels/w2_jefe.txt"},
 	{"title": "Mundo 3 · El primer eco", "path": "res://levels/w3_1_eco.txt"},
 	{"title": "Mundo 3 · Subirse al eco", "path": "res://levels/w3_2_subirse.txt"},
+	{"title": "Mundo 3 · El eco del Pasado", "path": "res://levels/w3_3_pasado.txt"},
 ]
 
 var level_path := ""

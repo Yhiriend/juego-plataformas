@@ -1,0 +1,24 @@
+@titulo El eco del Pasado: tu eco no cambia de época
+@ecos
+; Mundo 3 · 3. El eco repite el camino grabado en las dos épocas: si te grabas en el Pasado sobre
+; suelo del Pasado, en el Presente el eco sigue ahí, en el aire, y te sostiene.
+; Sala 1: foso con puente del Pasado y muro del Pasado: grábate en el Pasado en medio del puente
+;         (y vuelve), y en el Presente salta a su cabeza.
+; Sala 2: plataforma del Pasado; en el Presente su eco es el escalón hasta la repisa del Presente.
+; Sala 3: grábate en el Pasado cruzando el puente y volviendo; en el Presente, cruza montada en él.
+; #  compartido   p bloque del PASADO   n bloque del PRESENTE   ^ pinchos
+; S inicio   C checkpoint   G meta   o engranaje   R Eco perdido
+############################################################
+#                p                                     p   #
+#                p                                     p   #
+#                p                      #              p   #
+#                p                    o #              p   #
+#          o     p                  nnnn#          R   p   #
+#                p                      #              p   #
+#                p                      #              p   #
+#                p                      #        o     p   #
+#                p           pppppp     #              p   #
+# S              p  C     pp  nnnn      # C            p G #
+########ppppppp##############################pppppppppp#####
+########^^^^^^^##############################^^^^^^^^^^#####
+############################################################
