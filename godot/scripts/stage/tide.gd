@@ -18,6 +18,7 @@ const JELLY := Color(1.0, 0.45, 0.75, 0.7)
 
 var level: LevelBuilder
 var levels := [-INF, -INF]      # superficie del agua por época (la pone el stage)
+var water: Water                # con esclusas, el agua depende de la columna
 var _rafts: Array = []          # {body, x, half, rest, snap}
 var _medusas: Array = []        # {node, base}
 var _t := 0.0
@@ -90,7 +91,8 @@ func add_raft(center: Vector3, length: int) -> void:
 ## Altura a la que quiere estar la balsa en la época `era`.
 func raft_target(i: int, era: int) -> float:
 	var r: Dictionary = _rafts[i]
-	return maxf(float(r["rest"]), float(levels[era]) - FLOAT_DRAFT)
+	var surf: float = water.surface_at(r["x"], era) if water != null else float(levels[era])
+	return maxf(float(r["rest"]), surf - FLOAT_DRAFT)
 
 
 func raft_positions() -> Array:

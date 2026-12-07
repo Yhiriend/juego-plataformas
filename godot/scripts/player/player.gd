@@ -56,6 +56,7 @@ var recording := false
 var rewinding := false
 ## Altura de la superficie del agua en cada época (índice = TimeManager.Era); -INF = sin agua.
 var water_levels := [-INF, -INF]
+var water: Water   # la pone el stage si hay @agua
 var breath := BREATH
 var _breath_label: Label3D
 
@@ -189,6 +190,8 @@ func _land_physics(on_floor: bool, delta: float) -> void:
 # --- Agua ---------------------------------------------------------------------
 
 func water_surface() -> float:
+	if water != null:   # con esclusas, el agua depende de la columna
+		return water.surface_at(global_position.x, TimeManager.era)
 	return water_levels[TimeManager.era]
 
 

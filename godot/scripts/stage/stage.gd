@@ -125,9 +125,17 @@ func _ready() -> void:
 		var past := float(lv[1]) if lv.size() > 1 else -INF
 		water = Water.new()
 		add_child(water)
-		water.setup(present, past, level.min_x, level.max_x)
+		var lock_specs := []
+		for i in 3:
+			var key: String = "esclusa_" + "qwe"[i]
+			if directives.has(key):
+				var r: PackedStringArray = str(directives[key]).split(" ", false)
+				lock_specs.append([int(r[0]), int(r[1]), i])
+		water.setup(present, past, level.min_x, level.max_x, lock_specs, level)
 		player.water_levels = [present, past]
+		player.water = water
 		level.tide.levels = [present, past]
+		level.tide.water = water
 	if directives.get("jefe", "") == "arbol" and not coop:
 		boss = AncestralTree.new()
 		add_child(boss)
