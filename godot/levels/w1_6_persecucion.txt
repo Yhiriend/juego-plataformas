@@ -8,8 +8,8 @@
 #                                                                                                                                                                    #
 #                                                                                                                                                                    #
 #             nn            p                                  nn                                                       n            p                               #
-#             nn            p                                  nn                    o                                  n            p                               #
-#             nn            p                  o               nn                                                       n            p       o                       #
+#             nn            p                                  nn                    o        R                         n            p                               #
+#             nn            p                  o               nn                            nn                         n            p       o                       #
 #             nn            p                                  nn                                                       n            p                               #
 #             nn            p                                  nn                ##########                             n            p                               #
 #             nn            p                                  nn                                                       n            p                               #

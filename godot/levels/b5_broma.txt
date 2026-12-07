@@ -1,0 +1,19 @@
+@titulo La broma final
+@vidas 5
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje   R eco
+; Trampas (el Pasado las delata): v se desmorona  f suelo falso  h bloque escondido  ! pinchos que saltan  V bloque que cae  X meta que huye
+#                                                                                                      #
+#                                                                                        o   V         #
+#                                          o                                                           #
+#                                                                                  C    !!       G     #
+#                Q                C  !!                                          ####################  #
+#                Q              #############                                                          #
+#                Q                                                            v                        #
+#                Q           v                   VVVV                                                  #
+#        R       Q                                                         n                           #
+#        h    o  Q        h                                                                            #
+#                Q                                                      p                              #
+# S C b     q    Q  C  #                                 C        X                                    #
+##############ff#################################      #################################################
+##############^^#################################^^^^^^#################################################
+########################################################################################################

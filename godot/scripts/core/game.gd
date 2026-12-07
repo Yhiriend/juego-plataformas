@@ -11,6 +11,7 @@ const COOP_LEVELS := [
 	{"title": "B · Ecos para dos", "path": "res://levels/w0_coop_ecos.txt"},
 	{"title": "C · Sombra: guíala en la oscuridad", "path": "res://levels/w0_coop_sombra.txt"},
 	{"title": "D · Causalidad: lo que siembras", "path": "res://levels/w0_coop_causa.txt"},
+	{"title": "E · La torre: súbela tú a ella", "path": "res://levels/w0_coop_torre.txt"},
 ]
 
 ## Mundos de la campaña (Fase 3: primero niveles con cubos, el arte después).
@@ -26,8 +27,18 @@ const WORLDS := [
 		{"title": "8 · ¡Huye de la carcoma!", "path": "res://levels/w1_6_persecucion.txt"},
 		{"title": "Jefe · El Árbol Ancestral", "path": "res://levels/w1_jefe.txt"},
 	]},
+	# Mundo bonus de trampas: se abre al completar "Zarzas y raíces" (ya sabe cambiar de época).
+	{"title": "Bonus · Ruinas del Bromista", "requires": "res://levels/w1_2_zarzas.txt",
+		"requires_title": "Zarzas y raíces", "stages": [
+		{"title": "1 · Suelo de confianza", "path": "res://levels/b1_suelo.txt"},
+		{"title": "2 · Lo que no se ve", "path": "res://levels/b2_escondido.txt"},
+		{"title": "3 · Pinchos impacientes", "path": "res://levels/b3_pinchos.txt"},
+		{"title": "4 · Cuidado arriba", "path": "res://levels/b4_arriba.txt"},
+		{"title": "5 · La broma final", "path": "res://levels/b5_broma.txt"},
+	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
+const TALLER_LEVEL := "res://levels/taller.txt"
 
 ## Prototipos de las fases 0-2 (menú → Prototipos).
 const LEVELS := [
@@ -42,6 +53,8 @@ var level_path := ""
 var stage_key := ""
 ## Página del menú al volver: "" (principal), "mundo" o "prototipos".
 var menu_page := ""
+## Mundo abierto en el menú al volver de un stage.
+var menu_world := 0
 var _save := ConfigFile.new()
 
 
@@ -71,6 +84,10 @@ func goto_level(path: String) -> void:
 func play_stage(path: String) -> void:
 	stage_key = path
 	menu_page = "mundo"
+	for w in WORLDS.size():
+		for st in WORLDS[w]["stages"]:
+			if st["path"] == path:
+				menu_world = w
 	goto_level(path)
 
 
@@ -94,6 +111,45 @@ func record_stage(gears: int, gears_total: int, time: float) -> void:
 	_save.save(SAVE_PATH)
 
 
+## Rescatar un Eco perdido se guarda en el momento (no hace falta terminar el stage).
+func record_eco() -> void:
+	if stage_key == "":
+		return
+	_save.set_value(stage_key, "eco", true)
+	_save.save(SAVE_PATH)
+
+
+func eco_rescued(path: String) -> bool:
+	return _save.get_value(path, "eco", false)
+
+
+## Si el mapa del stage esconde un Eco perdido (R).
+static func stage_has_eco(path: String) -> bool:
+	for line in read_map(path):
+		if line.contains("R"):
+			return true
+	return false
+
+
+## Ecos perdidos de toda la campaña: [rescatados, total].
+func ecos_count() -> Array:
+	var got := 0
+	var total := 0
+	for w in WORLDS:
+		for st in w["stages"]:
+			if stage_has_eco(st["path"]):
+				total += 1
+				got += int(eco_rescued(st["path"]))
+	return [got, total]
+
+
+## El hub: donde esperan los Ecos rescatados.
+func play_taller() -> void:
+	stage_key = ""
+	menu_page = ""
+	goto_level(TALLER_LEVEL)
+
+
 func stage_info(path: String) -> Dictionary:
 	return {
 		"done": _save.get_value(path, "done", false),
@@ -105,7 +161,14 @@ func stage_info(path: String) -> Dictionary:
 
 ## Un stage está disponible si es el primero de su mundo, si el anterior está completado
 ## o si ya se completó (al añadir stages nuevos no se cierran los ya jugados).
+func world_unlocked(world: int) -> bool:
+	var req: String = WORLDS[world].get("requires", "")
+	return req == "" or stage_info(req)["done"]
+
+
 func stage_unlocked(world: int, index: int) -> bool:
+	if not world_unlocked(world):
+		return false
 	if index == 0 or stage_info(WORLDS[world]["stages"][index]["path"])["done"]:
 		return true
 	return stage_info(WORLDS[world]["stages"][index - 1]["path"])["done"]

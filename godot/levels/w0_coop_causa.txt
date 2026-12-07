@@ -1,5 +1,6 @@
 @titulo Causalidad: lo que haces en el pasado queda
 @coop
+@coop_siguiente res://levels/w0_coop_torre.txt
 ; Stage cooperativo de causalidad (Fase 2). Jugador 1 = Presente, jugador 2 = Pasado.
 ; Lo que hace la Lía del Pasado deja huella en el Presente (al revés no: sería una paradoja).
 ; s  semilla: la Lía del Pasado se pone encima y pulsa abajo para plantarla; en el Presente crece un árbol.

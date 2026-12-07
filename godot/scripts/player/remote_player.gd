@@ -20,6 +20,9 @@ var show_body := false
 
 var _target := Vector3.ZERO
 var _visual: Node3D
+var _model: Node3D
+var _anim: AnimationPlayer
+var _last_pos := Vector3.ZERO
 var _mat: StandardMaterial3D
 
 
@@ -38,20 +41,13 @@ func _ready() -> void:
 	_mat.no_depth_test = true
 	_mat.render_priority = 10
 	_mat.disable_fog = true
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = Player.RADIUS
-	cap.height = Player.HEIGHT
-	body.mesh = cap
-	body.material_override = _mat
-	_visual.add_child(body)
-	var visor := MeshInstance3D.new()
-	var vm := BoxMesh.new()
-	vm.size = Vector3(0.18, 0.16, 0.4)
-	visor.mesh = vm
-	visor.position = Vector3(0.28, 0.38, 0)
-	visor.material_override = _mat
-	_visual.add_child(visor)
+	_model = Art.character("character-ooli")
+	_model.scale = Vector3.ONE * Player.MODEL_SCALE
+	_model.position.y = -Player.HEIGHT * 0.5
+	_model.rotation.y = deg_to_rad(60)
+	_visual.add_child(_model)
+	Art.set_override(_model, _mat)
+	_anim = Art.anim_player(_model)
 
 	visible = false
 	_visual.visible = show_body
@@ -79,8 +75,26 @@ func _process(delta: float) -> void:
 	else:
 		global_position = global_position.lerp(_target, 1.0 - exp(-18.0 * delta))
 	_visual.scale.x = facing
+	_animate(delta)
 
 
 ## Posición de los pies (para comprobar puertas y meta).
 func feet() -> Vector3:
 	return _target
+
+
+## Animación según cuánto se movió desde el último fotograma.
+func _animate(delta: float) -> void:
+	if _anim == null or delta <= 0.0:
+		return
+	var v := (global_position - _last_pos) / delta
+	_last_pos = global_position
+	var a := "idle"
+	if absf(v.y) > 1.5:
+		a = "jump" if v.y > 0.0 else "fall"
+	elif absf(v.x) > 5.0:
+		a = "sprint"
+	elif absf(v.x) > 0.4:
+		a = "walk"
+	if _anim.current_animation != a and _anim.has_animation(a):
+		_anim.play(a, 0.12)

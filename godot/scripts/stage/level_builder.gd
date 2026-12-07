@@ -12,6 +12,7 @@ signal cave_entered
 signal seed_planted(index: int)              # la Lía local plantó una semilla (en el Pasado)
 signal crate_moved(index: int, pos: Vector3) # la Lía local (Pasado) movió una caja
 signal lever_changed(ch: int, on: bool)      # la Lía local movió una palanca
+signal eco_rescued                           # la Lía local tocó al Eco perdido
 
 const PLATE_CHARS := "qwe"   # botón de presión compartido (canal), lo pisa cualquiera
 const PAST_PLATE_CHARS := "123"     # botón del PASADO: solo existe y se pisa en el Pasado
@@ -25,7 +26,7 @@ const CHANNEL_COLORS := [Color(0.95, 0.45, 0.35), Color(0.5, 0.85, 0.45), Color(
 const DOOR_CLOSE_DELAY := 0.25
 
 const DEPTH := 2.0
-const MERGEABLE := "#pngt^xzauiy"
+const MERGEABLE := "#pngt^xzauiyf!V"
 const LEVER_CHARS := "jkl"     # palanca del canal q w e (se queda puesta)
 const ELEVATOR_CHARS := "uiy"  # ascensor del canal q w e
 const ELEVATOR_SPEED := 3.0
@@ -47,6 +48,8 @@ const COLORS := {
 	"^": Color(0.85, 0.85, 0.9),    # pinchos
 	"x": Color(0.62, 0.18, 0.30),   # zarzas del pasado
 	"z": Color(0.30, 0.85, 0.95),   # peligro del presente
+	"h": Color(0.80, 0.58, 0.25),   # bloque escondido (ya descubierto)
+	"V": Color(0.42, 0.36, 0.38),   # bloque que cae
 }
 
 var spawn := Vector3.ZERO
@@ -58,6 +61,12 @@ var max_y := 0.0
 
 # era -> Array[Dictionary{mesh, solid, ghost}]
 var _era_visuals := {TimeManager.Era.PAST: [], TimeManager.Era.PRESENT: []}
+# Arte: bloques por celda agrupados en MultiMesh. clave -> {mesh, mat, era, ch, xforms}
+var _tiles := {}
+var _lines: PackedStringArray
+const TOP_MODEL := {"#": "block-grass", "p": "block-grass", "n": "block-snow"}
+const ERA_TINT := {"p": Color(1.0, 0.80, 0.50), "n": Color(0.72, 0.86, 1.0)}
+const SPIKE_TINT := {"^": Color.WHITE, "x": Color(0.85, 0.35, 0.45), "z": Color(0.45, 0.95, 1.0)}
 var _spin: Array[Node3D] = []
 var player: Node3D            # lo asigna el stage (para no cerrar puertas encima)
 var partner: RemotePlayer           # Lía del otro teléfono en el cooperativo (RemotePlayer)
@@ -74,7 +83,7 @@ var _door_timer := [0.0, 0.0, 0.0]
 ## En el teléfono del Presente solo se recolocan con lo que manda la compañera.
 var crate_authority := true
 ## Marcadores del mapa para otros sistemas (p. ej. el jefe): carácter -> Array[Vector3] (centro de celda).
-const MARKER_CHARS := "KF"
+const MARKER_CHARS := "KFH"
 var markers := {}
 var _seeds: Array = []        # {feet, planted, sprout, cells: Array[{body, shape}], trunk}
 var _tree_runs: Array = []    # copas leídas del mapa, se reparten entre semillas al acabar
@@ -85,6 +94,16 @@ var elevator_rise := [4.0, 4.0, 4.0]   # celdas que sube cada canal (@ascensor_q
 var _levers: Array = []       # {ch, pivot, hint, inside}
 var _elevators: Array = []    # {body, ch, base, rise, half}
 var _crate_cast_v: BoxShape3D
+## Eco perdido (R): un habitante atrapado entre dos tiempos. Uno por stage, como mucho.
+var eco_pos := Vector3.INF
+## Trampas (mundo bonus) y meta: con una meta que huye (X), la meta G no aparece hasta que llega.
+var traps: Traps
+var goal_pos := Vector3.INF
+var _goal_nodes: Dictionary = {}   # {holder, area, mat}
+var _fake_goal_pos := Vector3.INF
+var _eco: Dictionary = {}     # {holder, area, mats, t}
+var _figures: Array[Node3D] = []   # Ecos del Taller (flotan)
+var _fig_t := 0.0
 
 
 func build(path: String) -> void:
@@ -92,6 +111,9 @@ func build(path: String) -> void:
 	var dirs := Game.read_directives(path)
 	for i in 3:
 		elevator_rise[i] = float(dirs.get("ascensor_" + "qwe"[i], "4"))
+	traps = Traps.new(self)
+	add_child(traps)
+	_lines = lines
 	var h := lines.size()
 	max_y = h
 	for r in h:
@@ -110,6 +132,10 @@ func build(path: String) -> void:
 			_make_single(ch, c, y)
 			c += 1
 	_attach_trees()
+	_flush_tiles()
+	if _fake_goal_pos != Vector3.INF:
+		traps.add_fake_goal(_fake_goal_pos, _goal_visual(_fake_goal_pos))
+		hide_goal()
 	TimeManager.era_changed.connect(_apply_era)
 	_apply_era(TimeManager.era, false)
 
@@ -119,6 +145,11 @@ func _process(delta: float) -> void:
 		if is_instance_valid(n):
 			n.rotate_z(delta * 2.0)
 	_update_doors(delta)
+	_update_eco(delta)
+	if not _figures.is_empty():
+		_fig_t += delta
+		for i in _figures.size():
+			_figures[i].position.y = markers["H"][i].y + sin(_fig_t * 2.0 + i * 0.7) * 0.08
 
 
 # --- Construcción -------------------------------------------------------
@@ -145,6 +176,12 @@ func _make_run(ch: String, col: int, length: int, y: float) -> void:
 			_hazard(center, col, length, y, TimeManager.LAYER_HAZARD_PRESENT, ch, TimeManager.Era.PRESENT)
 		"u", "i", "y":
 			_elevator(center, length, ELEVATOR_CHARS.find(ch))
+		"f":
+			traps.add_fake(center, length)
+		"!":
+			traps.add_spikes(center, col, length, y)
+		"V":
+			traps.add_drop(center, length)
 
 
 func _make_single(ch: String, col: int, y: float) -> void:
@@ -164,6 +201,14 @@ func _make_single(ch: String, col: int, y: float) -> void:
 			_seed(feet)
 		"b":
 			_crate(Vector3(col, y, 0))
+		"R":
+			_eco_npc(Vector3(col, y, 0))
+		"v":
+			traps.add_crumble(Vector3(col, y, 0))
+		"h":
+			traps.add_hidden(Vector3(col, y, 0))
+		"X":
+			_fake_goal_pos = Vector3(col, y, 0)
 		_:
 			if ch != " " and PLATE_CHARS.contains(ch):
 				_plate(feet, PLATE_CHARS.find(ch), -1)
@@ -192,12 +237,7 @@ func _solid(center: Vector3, length: int, layer: int, ch: String, era: int) -> v
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	var m := _box_mesh(Vector3(length, 1.0, DEPTH), Vector3.ZERO)
-	m.reparent(body, false)
-	if era == -1:
-		m.material_override = _mat(COLORS[ch])
-	else:
-		_register(m, ch, era)
+	_tile_run(center, length, ch, era)
 
 
 func _hazard(center: Vector3, col: int, length: int, y: float, layer: int, ch: String, era: int) -> void:
@@ -214,60 +254,98 @@ func _hazard(center: Vector3, col: int, length: int, y: float, layer: int, ch: S
 	add_child(area)
 	# Un pincho (prisma) por celda
 	for i in length:
-		var mi := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.8, 0.7, DEPTH * 0.8)
-		mi.mesh = pm
-		mi.position = Vector3(col + i, y - 0.15, 0)
-		add_child(mi)
-		if era == -1:
-			mi.material_override = _mat(COLORS[ch])
-		else:
-			_register(mi, ch, era)
+		var mi := spike_visual(Vector3(col + i, y - 0.15, 0), ch)
+		if era != -1:
+			_register(mi, ch, era, Art.tinted("trap-spikes", SPIKE_TINT[ch]))
 
 
 func _checkpoint(feet: Vector3) -> void:
 	var area := _trigger(feet + Vector3(0, 1, 0), Vector3(1.0, 2.0, 1.0))
-	var pole := _box_mesh(Vector3(0.1, 2.0, 0.1), feet + Vector3(0, 1, 0))
-	pole.material_override = _mat(Color(0.3, 0.3, 0.35))
-	var flag := _box_mesh(Vector3(0.6, 0.4, 0.05), feet + Vector3(0.3, 1.75, 0))
-	var flag_mat := _mat(Color(0.5, 0.5, 0.55))
-	flag.material_override = flag_mat
+	var flag := Art.model("flag", Vector3.ONE * 2.3, Art.tinted("flag", Color(0.55, 0.55, 0.6)))
+	flag.position = feet + Vector3(0, 0, -0.3)
+	add_child(flag)
 	var activated := [false]
 	area.body_entered.connect(func(b: Node3D) -> void:
 		if b is Player and not activated[0]:
 			activated[0] = true
-			flag_mat.albedo_color = Color(1.0, 0.78, 0.25)
-			flag_mat.emission_enabled = true
-			flag_mat.emission = Color(1.0, 0.7, 0.2) * 0.6
+			flag.material_override = Art.tinted("flag", Color(1.0, 0.9, 0.6), Color(1.0, 0.6, 0.15) * 0.35)
+			var t := flag.create_tween()
+			t.tween_property(flag, "scale", Vector3.ONE * 2.7, 0.1)
+			t.tween_property(flag, "scale", Vector3.ONE * 2.3, 0.2)
 			checkpoint_reached.emit(feet))
 
 
 func _goal(pos: Vector3) -> void:
+	goal_pos = pos
 	var area := _trigger(pos, Vector3(1.6, 2.0, 1.0))
-	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.9
-	cyl.bottom_radius = 0.9
-	cyl.height = 0.25
-	mi.mesh = cyl
-	mi.rotation.x = deg_to_rad(90)
-	var holder := Node3D.new()
-	holder.position = pos
-	holder.add_child(mi)
-	add_child(holder)
-	var m := _mat(Color(1.0, 0.8, 0.3))
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.6, 0.1) * 0.8
-	m.metallic = 0.6
-	mi.material_override = m
-	_spin.append(holder)
+	var holder := _goal_visual(pos)
+	_goal_nodes = {"holder": holder, "area": area}
 	area.body_entered.connect(func(b: Node3D) -> void:
-		if b is Player:
+		if b is Player and holder.visible:
 			goal_reached.emit())
 	area.body_exited.connect(func(b: Node3D) -> void:
 		if b is Player:
 			goal_left.emit())
+
+
+func _goal_visual(pos: Vector3) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.add_child(Art.gear(0.75, 0.9))
+	add_child(holder)
+	_spin.append(holder)
+	return holder
+
+
+## Meta escondida hasta que llega la meta que huye (X). En el Pasado se ve su contorno.
+func hide_goal() -> void:
+	if _goal_nodes.is_empty():
+		return
+	(_goal_nodes["holder"] as Node3D).visible = false
+	var hint := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.9
+	cyl.bottom_radius = 0.9
+	cyl.height = 0.05
+	hint.mesh = cyl
+	hint.rotation.x = deg_to_rad(90)
+	hint.position = goal_pos
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.8, 0.3, 0.25)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hint.material_override = m
+	hint.visible = false
+	add_child(hint)
+	_goal_nodes["hint"] = hint
+
+
+func reveal_goal() -> void:
+	if _goal_nodes.is_empty():
+		return
+	var holder: Node3D = _goal_nodes["holder"]
+	holder.visible = true
+	if _goal_nodes.has("hint"):
+		(_goal_nodes["hint"] as Node3D).queue_free()
+		_goal_nodes.erase("hint")
+	# Si Lía ya estaba dentro del área, cuenta como llegar
+	var area: Area3D = _goal_nodes["area"]
+	for b in area.get_overlapping_bodies():
+		if b is Player:
+			goal_reached.emit()
+
+
+func goal_visible() -> bool:
+	return not _goal_nodes.is_empty() and (_goal_nodes["holder"] as Node3D).visible
+
+
+func set_goal_hint(on: bool) -> void:
+	if _goal_nodes.has("hint"):
+		(_goal_nodes["hint"] as Node3D).visible = on
+
+
+func reset_traps() -> void:
+	traps.reset()
 
 
 func _gear(pos: Vector3) -> void:
@@ -277,20 +355,7 @@ func _gear(pos: Vector3) -> void:
 	var holder := Node3D.new()
 	holder.position = pos
 	add_child(holder)
-	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.3
-	cyl.bottom_radius = 0.3
-	cyl.height = 0.12
-	cyl.radial_segments = 8
-	mi.mesh = cyl
-	mi.rotation.x = deg_to_rad(90)
-	var m := _mat(Color(1.0, 0.85, 0.35))
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.7, 0.2) * 0.5
-	m.metallic = 0.7
-	mi.material_override = m
-	holder.add_child(mi)
+	holder.add_child(Art.gear(0.3, 0.5))
 	_spin.append(holder)
 	_gears.append({"holder": holder, "area": area})
 	area.body_entered.connect(func(b: Node3D) -> void:
@@ -320,6 +385,107 @@ func remove_gear(index: int) -> bool:
 	t.tween_callback(holder.queue_free)
 	(g["area"] as Area3D).queue_free()
 	return true
+
+
+# --- Eco perdido ----------------------------------------------------------
+
+func _eco_npc(pos: Vector3) -> void:
+	eco_pos = pos
+	var holder := Node3D.new()
+	holder.position = pos
+	add_child(holder)
+	var mats: Array = []
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.75, 0.95, 1.0, 0.6)
+	mats.append(m)
+	holder.add_child(_eco_model(m))
+	var area := _trigger(pos, Vector3(0.9, 1.0, 1.0))
+	_eco = {"holder": holder, "area": area, "mats": mats, "t": 0.0}
+	area.body_entered.connect(func(b: Node3D) -> void:
+		if b is Player and rescue_eco():
+			eco_rescued.emit())
+
+
+## Quita al Eco con un destello hacia arriba. false si no había o ya se rescató.
+func rescue_eco() -> bool:
+	if _eco.is_empty() or _eco["area"] == null:
+		return false
+	(_eco["area"] as Area3D).queue_free()
+	_eco["area"] = null
+	var holder: Node3D = _eco["holder"]
+	var t := holder.create_tween().set_parallel()
+	t.tween_property(holder, "position:y", holder.position.y + 2.5, 0.8).set_ease(Tween.EASE_IN)
+	t.tween_property(holder, "scale", Vector3(0.3, 2.0, 0.3), 0.8)
+	t.chain().tween_callback(holder.queue_free)
+	_eco = {}
+	return true
+
+
+## Personaje translúcido del Eco perdido (origen en el centro de su celda).
+func _eco_model(mat: Material) -> Node3D:
+	var model := Art.character("character-oobi")
+	model.scale = Vector3.ONE * 1.15
+	model.position.y = -0.5
+	model.rotation.y = deg_to_rad(20)
+	Art.set_override(model, mat)
+	var ap := Art.anim_player(model)
+	if ap:
+		ap.play("idle")
+	return model
+
+
+## Eco en el Taller: rescatado (se ve y flota) o sitio vacío (contorno tenue con "?").
+func eco_figure(pos: Vector3, rescued: bool) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	add_child(holder)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.75, 0.95, 1.0, 0.85 if rescued else 0.1)
+	var model := _eco_model(m)
+	holder.add_child(model)
+	if rescued:
+		var ap := Art.anim_player(model)
+		if ap:
+			ap.play("emote-yes" if randf() < 0.3 else "idle")
+	if rescued:
+		_figures.append(holder)
+	else:
+		var q := Label3D.new()
+		q.text = "?"
+		q.font_size = 64
+		q.pixel_size = 0.006
+		q.modulate = Color(0.75, 0.95, 1.0, 0.4)
+		q.position = Vector3(0, 0.2, 0.3)
+		holder.add_child(q)
+	return holder
+
+
+## El Eco ya se rescató en otra partida: queda solo un contorno tenue, sin tocarse.
+func mark_eco_rescued() -> void:
+	if _eco.is_empty():
+		return
+	(_eco["area"] as Area3D).queue_free()
+	_eco["area"] = null
+	for m in _eco["mats"]:
+		(m as StandardMaterial3D).albedo_color = Color(0.75, 0.95, 1.0, 0.12)
+	_eco["mats"] = []
+
+
+func _update_eco(delta: float) -> void:
+	if _eco.is_empty():
+		return
+	_eco["t"] += delta
+	var t: float = _eco["t"]
+	var holder: Node3D = _eco["holder"]
+	holder.position.y = eco_pos.y + sin(t * 2.0) * 0.08
+	# Parpadea entre dos tiempos
+	var a := 0.35 + 0.3 * absf(sin(t * 3.1)) * (0.6 + 0.4 * sin(t * 17.0))
+	for m in _eco["mats"]:
+		(m as StandardMaterial3D).albedo_color.a = a
 
 
 func _cave(feet: Vector3) -> void:
@@ -380,7 +546,7 @@ func _plate(feet: Vector3, ch: int, era: int) -> void:
 func _presses(b: Node3D, era: int) -> bool:
 	if not is_instance_valid(b):
 		return false
-	if b.has_meta("crate"):
+	if b.has_meta("crate") or b.has_meta("peso"):
 		return true   # la caja existe en las dos épocas: pisa cualquier botón
 	if b is Player:
 		return era == -1 or TimeManager.era == era
@@ -667,23 +833,12 @@ func _crate(center: Vector3) -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.96, 0.96, 1.3)
-	mi.mesh = bm
+	var mi := Art.model("crate", Vector3(1.92, 1.92, 2.6))
+	mi.position.y = -0.48
 	body.add_child(mi)
-	# Tablones en cruz (se ven en las dos épocas)
-	for rz in [45.0, -45.0]:
-		var plank := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(1.2, 0.14, 1.34)
-		plank.mesh = pm
-		plank.rotation.z = deg_to_rad(rz)
-		plank.scale = Vector3(0.82, 1, 1)
-		plank.material_override = _mat(Color(0.3, 0.22, 0.14))
-		body.add_child(plank)
+	# Recién hecha en el Pasado; vieja y con musgo en el Presente
 	_crates.append({"body": body, "mesh": mi, "origin": center, "vy": 0.0, "target": center,
-		"mats": [_mat(CRATE_NEW), _mat(CRATE_OLD)], "sent": center, "send_t": 0.0})
+		"mats": [Art.tinted("crate"), Art.tinted("crate", Color(0.62, 0.75, 0.52))], "sent": center, "send_t": 0.0})
 
 
 func _physics_process(delta: float) -> void:
@@ -963,6 +1118,34 @@ func lever_states() -> Array:
 
 # --- Visuales por época ---------------------------------------------------
 
+## Aspecto de un tramo de bloque compartido (`#`), escondido (`h`) o que cae (`V`), con
+## piezas propias (se mueve con su cuerpo, a diferencia de los bloques fijos del MultiMesh).
+func block_visual(center: Vector3, length: int, kind: String) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = center
+	add_child(holder)
+	for i in length:
+		var x := i - (length - 1) * 0.5
+		var mi: MeshInstance3D
+		match kind:
+			"h":
+				mi = Art.model("brick", Vector3(2.0, 2.0, DEPTH * 2.0), Art.tinted("brick", Color(1.0, 0.85, 0.5)))
+			_:
+				mi = Art.model("block-grass", Vector3(1.0, 1.0, DEPTH / 1.082), Art.tinted("block-grass"))
+		mi.position += Vector3(x, -0.5, 0)
+		holder.add_child(mi)
+	return holder
+
+
+## Un pincho en `pos` (centro de la celda bajado 0.15, como el antiguo prisma).
+func spike_visual(pos: Vector3, ch: String) -> MeshInstance3D:
+	var mi := Art.model("trap-spikes", Vector3(1.45, 2.4, 2.4), Art.tinted("trap-spikes", SPIKE_TINT.get(ch, Color.WHITE)))
+	mi.position = Vector3(pos.x, pos.y - 0.35, 0)
+	mi.set_meta("base_y", mi.position.y)
+	add_child(mi)
+	return mi
+
+
 func _box_mesh(size: Vector3, pos: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -973,14 +1156,119 @@ func _box_mesh(size: Vector3, pos: Vector3) -> MeshInstance3D:
 	return mi
 
 
-func _register(mi: MeshInstance3D, ch: String, era: int) -> void:
+func _register(mi: GeometryInstance3D, ch: String, era: int, solid: Material = null, animate := true) -> void:
+	_era_visuals[era].append({"mesh": mi, "solid": solid if solid else _mat(COLORS[ch]),
+		"ghost": _ghost_mat(ch), "scale": mi.scale, "anim": animate})
+
+
+func _ghost_mat(ch: String) -> StandardMaterial3D:
 	var c: Color = COLORS[ch]
 	var ghost := StandardMaterial3D.new()
 	ghost.albedo_color = Color(c.lightened(0.3), 0.16)
 	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ghost.no_depth_test = false
-	_era_visuals[era].append({"mesh": mi, "solid": _mat(c), "ghost": ghost})
+	return ghost
+
+
+# --- Arte: bloques por celda ----------------------------------------------
+
+## ¿Hay un bloque del mismo tipo justo encima de la celda?
+func _solid_above(col: int, row: int, ch: String) -> bool:
+	if row <= 0 or col >= _lines[row - 1].length():
+		return false
+	return _lines[row - 1][col] == ch
+
+
+func _empty_at(col: int, row: int) -> bool:
+	if row < 0:
+		return true
+	if row >= _lines.size() or col >= _lines[row].length():
+		return false
+	return _lines[row][col] == " "
+
+
+func _tile(key: String, mesh: Mesh, mat: Material, xf: Transform3D, era := -1, ch := "#") -> void:
+	if not _tiles.has(key):
+		_tiles[key] = {"mesh": mesh, "mat": mat, "era": era, "ch": ch, "xforms": []}
+	_tiles[key]["xforms"].append(xf)
+
+
+func _tile_run(center: Vector3, length: int, ch: String, era: int) -> void:
+	var row := int(max_y - 1 - center.y)
+	var col0 := int(center.x - (length - 1) * 0.5)
+	var era_key := "" if era == -1 else ("|%d" % era)
+	for i in length:
+		var col := col0 + i
+		var cell := Vector3(col, center.y, 0)
+		if ch == "g":
+			_tile("g" + era_key, Art.mesh("block-grass-low"), Art.flat(Art.LEAVES),
+				Transform3D(Basis.from_scale(Vector3(1.0, 1.8, DEPTH * 0.8 / 1.082)), cell + Vector3(0, -0.45, 0)), era, ch)
+			continue
+		var tint: Color = ERA_TINT.get(ch, Color.WHITE)
+		if not _solid_above(col, row, ch):
+			var model: String = TOP_MODEL.get(ch, "block-grass")
+			_tile(model + ch + era_key, Art.mesh(model), Art.tinted(model, tint),
+				Transform3D(Basis.from_scale(Vector3(1.0, 1.0, DEPTH / 1.082)), cell + Vector3(0, -0.5, 0)), era, ch)
+			if era == -1:
+				_decor(col, row, cell)
+		else:
+			_tile("dirt" + ch + era_key, _dirt_mesh(), Art.flat(Art.DIRT * tint),
+				Transform3D(Basis(), cell), era, ch)
+
+
+var _dirt: BoxMesh
+func _dirt_mesh() -> BoxMesh:
+	if _dirt == null:
+		_dirt = BoxMesh.new()
+		_dirt.size = Vector3(1.0, 1.0, DEPTH)
+	return _dirt
+
+
+## Hierba, flores, piedras y algún árbol sobre los bloques compartidos (detrás de Lía).
+func _decor(col: int, row: int, cell: Vector3) -> void:
+	if not (_empty_at(col, row - 1) and _empty_at(col, row - 2)):
+		return
+	var hsh := absi((col * 73856093) ^ (row * 19349663)) % 100
+	var top := cell + Vector3(0, 0.5, -0.55)
+	var rot := Basis(Vector3.UP, float(hsh) * 0.37)
+	var pick := ""
+	var sc := 1.4
+	if hsh < 22:
+		pick = "grass"
+	elif hsh < 30:
+		pick = "flowers"
+	elif hsh < 34:
+		pick = "rocks"
+		sc = 1.1
+	elif hsh < 40:
+		pick = "plant"
+	elif hsh < 44 and _empty_at(col, row - 3):
+		pick = "tree" if hsh % 2 == 0 else "tree-pine"
+		sc = 1.15
+		top.z = -0.7
+	if pick != "":
+		_tile("decor_" + pick, Art.mesh(pick), Art.tinted(pick), Transform3D(rot.scaled(Vector3.ONE * sc), top))
+
+
+## Crea un MultiMesh por grupo de celdas iguales. Los de una época cambian de material con ella.
+func _flush_tiles() -> void:
+	for key in _tiles:
+		var t: Dictionary = _tiles[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = t["mesh"]
+		var xfs: Array = t["xforms"]
+		mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = t["mat"]
+		add_child(mmi)
+		if t["era"] != -1:
+			_register(mmi, t["ch"], t["era"], t["mat"], false)
+	_tiles.clear()
 
 
 func _mat(c: Color) -> StandardMaterial3D:
@@ -1003,9 +1291,10 @@ func _apply_era(era: int, animate := true) -> void:
 	for e in _era_visuals:
 		var active: bool = e == era
 		for v in _era_visuals[e]:
-			var mi: MeshInstance3D = v["mesh"]
+			var mi: GeometryInstance3D = v["mesh"]
 			mi.material_override = v["solid"] if active else v["ghost"]
-			if animate and active:
-				mi.scale = Vector3(1.0, 0.6, 1.0)
-				mi.create_tween().tween_property(mi, "scale", Vector3.ONE, 0.18) \
+			if animate and active and v["anim"]:
+				var full: Vector3 = v["scale"]
+				mi.scale = full * Vector3(1.0, 0.6, 1.0)
+				mi.create_tween().tween_property(mi, "scale", full, 0.18) \
 					.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

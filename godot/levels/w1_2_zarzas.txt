@@ -4,8 +4,8 @@
 ; S inicio   C checkpoint   G meta   o engranaje
 #                                                                                          #
 #                                                           C                              #
-#                                                          ###                             #
-#            nn                       p                o   ###                             #
+#                                                          ###   R                         #
+#            nn                       p                o   ###  nn                         #
 #            nn                       p                 nnn###                             #
 #            nn                       p             x      ###                             #
 #            nn                       p             ppp    ###                             #

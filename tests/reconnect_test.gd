@@ -83,7 +83,7 @@ func _run() -> void:
 			log_("ventana: " + dialog_text(s).replace("\n", " | "))
 			check(dialog_text(s).contains("se desconectó"), "texto 'se desconectó'")
 			check(await wait_for(func() -> bool: return net.partner_ready and not s.hud.dialog_open(), 25.0), "client2 volvió desde el lobby")
-			await create_timer(0.5).timeout
+			await wait_for(func() -> bool: return s.partner.has_state, 3.0)
 			check(s.partner.has_state and s.partner.global_position.distance_to(Vector3(25, 1.5, 0)) < 1.5, "fantasma donde se cortó (%s)" % s.partner.global_position)
 			# C1: client2 sale a propósito
 			check(await wait_for(func() -> bool: return s.hud.dialog_open(), 15.0), "ventana cuando sale a propósito")

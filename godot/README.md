@@ -82,6 +82,13 @@ Los niveles son archivos de texto en `levels/`; la leyenda está al principio de
 | `C` | Checkpoint |
 | `G` | Meta |
 | `o` | Engranaje |
+| `R` | Eco perdido: habitante atrapado entre dos tiempos (uno por stage, en un desvío). Se guarda al tocarlo |
+| `v` | Trampa: suelo que se desmorona (en el Pasado se ve agrietado) |
+| `f` | Trampa: suelo falso, se atraviesa |
+| `h` | Trampa: bloque escondido, aparece al golpearlo desde abajo |
+| `!` | Trampa: pinchos que salen al acercarse |
+| `V` | Trampa: bloque que cae al pasar por debajo; caído pisa botones |
+| `X` | Trampa: meta falsa que huye hasta la `G` (que no se ve hasta entonces) |
 | `q w e` | Botón compartido: abre la puerta `Q W E` mientras alguien lo pisa |
 | `1 2 3` | Botón del **Pasado**: solo existe y se pisa en el Pasado (abre `Q W E`) |
 | `4 5 6` | Botón del **Presente**: solo existe y se pisa en el Presente (abre `Q W E`) |
@@ -101,6 +108,8 @@ Las directivas al principio del archivo configuran el stage:
 - `@coop_siguiente <ruta>`: stage coop al que se pasa al completar este.
 - `@persecucion <velocidad>`: un muro de carcoma persigue a Lía. Si la alcanza, vuelve al checkpoint.
 - `@ascensor_q|w|e <n>`: cuánto sube el ascensor de ese canal (4 por defecto; negativo = baja).
+- `@vidas <n>`: vidas del stage (3 por defecto).
+- `@taller`: el hub; `H` marca el sitio de cada Eco rescatado.
 - `@jefe arbol`: el Árbol Ancestral. Usa los marcadores `K` (corazones) y `F` (cara del tronco).
 
 Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/core/game.gd`.
@@ -125,3 +134,7 @@ scripts/ui/                    HUD, controles táctiles, menú y lobby del coope
 
 ## Ajustes de movimiento
 Las constantes están al principio de `player.gd`: `RUN_SPEED`, `JUMP_HEIGHT`, `GRAVITY_UP/DOWN`, `COYOTE_TIME` y `JUMP_BUFFER`.
+
+## Créditos
+
+- Modelos 3D: **Platformer Kit** de Kenney (https://kenney.nl), licencia CC0. Ver `assets/kenney/License.txt`.

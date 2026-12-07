@@ -9,9 +9,9 @@
 #                                      #
 #                                      #
 #                                      #
-#                                      #
+#                          R           #
 #                        ggggg         #
-#                          t           #
+#                     pp   t           #
 #                  nn      t           #
 #       nnn  ppp           t           #
 # S                        t        M  #

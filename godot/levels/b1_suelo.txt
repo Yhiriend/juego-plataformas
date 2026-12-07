@@ -1,0 +1,19 @@
+@titulo Suelo de confianza: el Pasado no miente
+@vidas 5
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje   R eco
+; Trampas (el Pasado las delata): v se desmorona  f suelo falso  h bloque escondido  ! pinchos que saltan  V bloque que cae  X meta que huye
+#                                                                                          #
+#                                                                          o               #
+#                                                                                          #
+#                                                                              G           #
+#                                                                      ##########          #
+#                                                                                          #
+#                                                                   v                      #
+#                                                                                          #
+#                                                                v                    ######
+#        o                  o                                                         f    #
+#                                           ##                v                       f    #
+# S          C                    C                       C                           f R  #
+########fff######vvv####vvvvvvvv######  ##  ff  ##  vv  ####################################
+########   ######   ####^^^^^^^^######^^^^^^^^^^^^^^^^^^####################################
+############################################################################################

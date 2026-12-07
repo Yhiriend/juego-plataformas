@@ -1,0 +1,19 @@
+@titulo Cuidado arriba: lo que cae se queda
+@vidas 5
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje   R eco
+; Trampas (el Pasado las delata): v se desmorona  f suelo falso  h bloque escondido  ! pinchos que saltan  V bloque que cae  X meta que huye
+#                                                                    #
+#                                                                    #
+#                                                                    #
+#                                                                    #
+#                       Q                                            #
+#                       Q                                            #
+#                       Q                                            #
+#                 V     Q     VVVV                          R        #
+#         V             Q                                  nn        #
+#         o             Q                   V V V V    o             #
+#                       Q        o                      pp           #
+# S  C        C   q     Q  C           C                        G    #
+##############################      ##################################
+##############################^^^^^^##################################
+######################################################################

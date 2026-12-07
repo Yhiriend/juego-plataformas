@@ -1,0 +1,36 @@
+@titulo La torre: súbela tú a ella
+@coop
+@ascensor_q 6
+@ascensor_w 6
+@ascensor_e 6
+; Escalada cooperativa. Jugador 1 = Presente, jugador 2 = Pasado. Cada una pisa el botón
+; de SU época para subir a la otra en un ascensor; los botones de la otra época no se ven.
+; 1) La del Presente pisa 4: el ascensor u sube a la del Pasado al rellano del medio.
+;    Ahí la del Pasado pisa 2: el ascensor i sube a la del Presente.
+; 2) La del Pasado pisa 3: el ascensor y sube a la del Presente a la repisa de la meta.
+;    Ahí la del Presente pisa 6: el ascensor y vuelve a subir, ahora con la del Pasado.
+; Las dos tienen que llegar a la meta G.
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#                        #
+#              o         #
+#                        #
+#                G   6   #
+#             ########   #
+#                        #
+#                        #
+#                        #
+#        o               #
+#             2 3        #
+#        ##yyy###        #
+#                        #
+#                        #
+#                        #
+# o                      #
+#           S          4 #
+#####uuu##########iii#####
+##########################

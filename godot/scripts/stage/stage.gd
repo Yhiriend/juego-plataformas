@@ -57,6 +57,7 @@ func _ready() -> void:
 	if Game.level_path != "":
 		level_path = Game.level_path
 	directives = Game.read_directives(level_path)
+	lives = int(directives.get("vidas", LIVES))
 	coop = Net.is_coop()
 	TimeManager.set_era(Net.my_era() if coop else TimeManager.Era.PRESENT)
 	checkpoint_era = TimeManager.era
@@ -69,6 +70,9 @@ func _ready() -> void:
 	level.checkpoint_reached.connect(_on_checkpoint)
 	level.goal_reached.connect(_on_goal)
 	level.cave_entered.connect(_on_cave)
+	level.eco_rescued.connect(_on_eco)
+	if Game.stage_key != "" and Game.eco_rescued(Game.stage_key):
+		level.mark_eco_rescued()
 
 	_build_backdrop()
 
@@ -108,9 +112,60 @@ func _ready() -> void:
 		boss = AncestralTree.new()
 		add_child(boss)
 		boss.setup(self)
+	if directives.has("taller") and not coop:
+		_build_taller()
 	if coop:
 		_setup_coop()
 	hud.fade_in()
+
+
+## Hub: los Ecos rescatados ocupan sus sitios; detrás, el Gran Reloj parado.
+func _build_taller() -> void:
+	var c: Array = Game.ecos_count()
+	var slots: Array = level.markers.get("H", [])
+	for i in mini(c[1], slots.size()):
+		level.eco_figure(slots[i], i < c[0])
+	hud.set_title("El Taller del Relojero · Ecos rescatados %d/%d" % [c[0], c[1]])
+	var clock := Node3D.new()
+	clock.position = Vector3(level.max_x * 0.5, 6.5, -3.0)
+	add_child(clock)
+	var face := MeshInstance3D.new()
+	var fm := CylinderMesh.new()
+	fm.top_radius = 3.0
+	fm.bottom_radius = 3.0
+	fm.height = 0.3
+	face.mesh = fm
+	face.rotation.x = deg_to_rad(90)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.93, 0.86, 0.7)
+	face.material_override = mat
+	clock.add_child(face)
+	for i in 12:
+		var tick := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.12, 0.45, 0.1)
+		tick.mesh = tm
+		var a := TAU * i / 12.0
+		tick.position = Vector3(sin(a) * 2.5, cos(a) * 2.5, 0.2)
+		tick.rotation.z = -a
+		var tmat := StandardMaterial3D.new()
+		tmat.albedo_color = Color(0.25, 0.2, 0.18)
+		tick.material_override = tmat
+		clock.add_child(tick)
+	# Una manecilla por cada Eco rescatado: el reloj "despierta" a medida que vuelven
+	var frac: float = float(c[0]) / maxf(1.0, float(c[1]))
+	for h in [[2.2, 0.12, frac * TAU], [1.5, 0.18, frac * TAU * 0.25]]:
+		var hand := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(h[1], h[0], 0.08)
+		hand.mesh = hm
+		hand.position = Vector3(sin(h[2]) * h[0] * 0.5, cos(h[2]) * h[0] * 0.5, 0.3)
+		hand.rotation.z = -h[2]
+		var hmat := StandardMaterial3D.new()
+		hmat.albedo_color = Color(0.85, 0.65, 0.25)
+		hmat.metallic = 0.6
+		hand.material_override = hmat
+		clock.add_child(hand)
 
 
 func _exit_tree() -> void:
@@ -127,7 +182,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not finished and not hud.dialog_open():
 		elapsed += delta
-	hud.update_stats(TimeManager.era_name(), gears, deaths, elapsed, -1 if coop else lives)
+	if not directives.has("taller"):
+		hud.update_stats(TimeManager.era_name(), gears, deaths, elapsed, -1 if coop else lives)
 	hud.set_recording(player.recording, player.recording_progress())
 
 	if Input.is_action_just_pressed("menu"):
@@ -179,10 +235,13 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 1.3
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
 	env.fog_enabled = true
-	env.fog_density = 0.02
+	env.fog_density = 0.008
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -213,13 +272,24 @@ func _build_backdrop() -> void:
 		mi.material_override = backdrop_mat
 		add_child(mi)
 		x += w * rng.randf_range(0.7, 1.2)
+	# Bosque en silueta (modelos de Kenney con el color de fondo de la época)
+	x = -6.0
+	while x < level.max_x + 10.0:
+		var tree := MeshInstance3D.new()
+		tree.mesh = Art.mesh("tree-pine" if rng.randf() < 0.6 else "tree")
+		var sc := rng.randf_range(3.0, 5.5)
+		tree.scale = Vector3.ONE * sc
+		tree.position = Vector3(x, rng.randf_range(-1.5, 0.5), rng.randf_range(-20.0, -12.0))
+		tree.material_override = backdrop_mat
+		add_child(tree)
+		x += rng.randf_range(2.5, 6.0)
 
 
 func _on_era_changed(era: int, animate := true) -> void:
 	var dur := 0.25 if animate else 0.0
 	var t := create_tween().set_parallel(true)
 	t.tween_property(env, "background_color", SKY[era], dur)
-	t.tween_property(env, "ambient_light_color", SKY[era], dur)
+	t.tween_property(env, "ambient_light_color", SKY[era].lerp(Color.WHITE, 0.55), dur)
 	t.tween_property(env, "fog_light_color", SKY[era], dur)
 	t.tween_property(sun, "light_color", SUN[era], dur)
 	t.tween_property(backdrop_mat, "albedo_color", BACKDROP[era], dur)
@@ -233,6 +303,13 @@ func _on_gear(index: int) -> void:
 	gears += 1
 	if coop:
 		Net.send_gear(index)
+
+
+func _on_eco() -> void:
+	Game.record_eco()
+	_death_burst(level.eco_pos)
+	_flash_status("¡Eco perdido rescatado!", Color(0.75, 0.95, 1.0), 3.0)
+	Input.vibrate_handheld(60)
 
 
 func _on_checkpoint(pos: Vector3) -> void:
@@ -277,6 +354,7 @@ func _on_player_died() -> void:
 	hud.fade_in(0.3)
 	TimeManager.set_era(checkpoint_era)
 	player.respawn(checkpoint_pos)
+	level.reset_traps()
 	_cam_focus = checkpoint_pos + Vector3(player.facing * 2.5, 1.8, 0)
 	if chase:
 		chase.reset_to(checkpoint_pos.x)

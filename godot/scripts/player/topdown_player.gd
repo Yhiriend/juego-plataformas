@@ -44,6 +44,8 @@ var _press_time := 0.0
 var _flash_cd := 0.0
 var _dead := false
 var _visual: Node3D
+var _model: Node3D
+var _anim: AnimationPlayer
 var _ember: OmniLight3D
 var _halo_light: OmniLight3D
 var _ring: MeshInstance3D
@@ -67,16 +69,12 @@ func _ready() -> void:
 
 	_visual = Node3D.new()
 	add_child(_visual)
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.96, 0.93, 0.86)
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = RADIUS
-	cap.height = HEIGHT
-	body.mesh = cap
-	body.position.y = HEIGHT * 0.5
-	body.material_override = body_mat
-	_visual.add_child(body)
+	# Lía (personaje de Kenney); el modelo mira a +Z y el farol va delante (-Z): se gira 180°
+	_model = Art.character(Player.MODEL)
+	_model.scale = Vector3.ONE * HEIGHT / 0.907
+	_model.rotation.y = PI
+	_visual.add_child(_model)
+	_anim = Art.anim_player(_model)
 	# Farol de mano (la brasa)
 	var lamp := MeshInstance3D.new()
 	var lm := SphereMesh.new()
@@ -154,6 +152,10 @@ func _physics_process(delta: float) -> void:
 	position.y = 0.0
 	if dir.length() > 0.2:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-dir.x, -dir.y), 1.0 - exp(-12.0 * delta))
+	if _anim:
+		var want := "walk" if velocity.length() > 0.5 else "idle"
+		if _anim.current_animation != want:
+			_anim.play(want, 0.12)
 
 	_handle_light(delta)
 

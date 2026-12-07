@@ -8,8 +8,8 @@
 #                   Q                                         E            #
 #                   Q               o                         E            #
 #                   Q                                  o      E            #
-#                   Q                                         E            #
-#                   Q                                         E            #
+#                   Q                                   R     E            #
+#                   Q                                  nn     E            #
 #            o      Q              ##           b             E            #
 #                   Q              ##        ########         E            #
 #                   Q              ##                         E            #

@@ -1,0 +1,19 @@
+@titulo Lo que no se ve: golpéalo desde abajo
+@vidas 5
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   S inicio   C checkpoint   G meta   o engranaje   R eco
+; Trampas (el Pasado las delata): v se desmorona  f suelo falso  h bloque escondido  ! pinchos que saltan  V bloque que cae  X meta que huye
+#                                                          #
+#                                   o                      #
+#                                                          #
+#                            ############                  #
+#                                                          #
+#                         h                                #
+#      R                                                   #
+#      ##              h                                   #
+#      o  hhh                                              #
+#   h               h                        o             #
+#                        ##                                #
+## S  C        C #                                  G      #
+##########ppp###############################   #############
+##########^^^###############################^^^#############
+############################################################

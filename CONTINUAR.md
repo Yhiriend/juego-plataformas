@@ -126,6 +126,11 @@
      - En el Presente lanza raíces desde el suelo, con aviso, y le caen bellotas, con sombra. En el Pasado es un brote y no ataca.
      - Para vencerlo: plantar las 3 semillas en el Pasado; en el Presente, cada árbol (una escalera de 3 copas) lleva a un corazón `K` que cuelga de la copa y que se rompe al tocarlo.
      - Cada corazón roto acelera los ataques. Con los 3, el árbol sana y el stage termina.
+- **Ecos perdidos** (`R` en el mapa): un habitante translúcido que parpadea, escondido en un desvío opcional de cada stage del Mundo 1 (8 en total; el jefe no tiene).
+  - Se guarda en cuanto se toca (`Game.record_eco`), aunque no se termine el stage. Si ya se rescató, al volver queda como contorno tenue.
+  - El menú del mundo muestra `· Eco` / `· Eco ?` por stage y el total. Servirán para poblar el hub (el Taller) y decidir el final bueno.
+  - Regla de diseño: la repisa del Eco **no puede quedar encima de un salto del camino** (Lía se golpea la cabeza). En el roble se resolvió con una repisa del Pasado junto a las copas del Presente.
+  - Test: `tests/ecos_test.gd` llega a cada Eco con saltos reales.
 - **Mecánicas nuevas:**
   - **Persecución** (`scripts/stage/chase_wall.gd`): el muro de carcoma avanza tras 1,2 s.
     - Si alcanza a Lía, ella vuelve al checkpoint y el muro reaparece 9 unidades detrás.
@@ -134,10 +139,41 @@
   - **Cajas apiladas:** la simulación usa sondas finas (`_crate_probe`) además de `cast_motion`, que no ve las formas que ya se tocan. Antes, una caja apoyada justo sobre otra la atravesaba poco a poco.
   - **Escalada:** regla de diseño: saltos de +2 de alto y huecos de hasta 2 (3 es el máximo y en el teléfono es muy justo).
   - **Copas de árbol:** cada copa pertenece a la semilla más cercana en x. Regla de diseño: **ninguna copa encima de otra**, porque tapa el salto (lo detectó el test). Por eso los árboles se hacen en escalera.
+- **Coop E · La torre** (`levels/w0_coop_torre.txt`, escalada cooperativa, tras la D):
+  - Cada una pisa el botón de **su** época para subir a la otra en un ascensor; los botones de la otra época no se ven, así que hay que avisarse.
+  - Tramo 1: botón 4 (Presente) sube a la del Pasado en `u`; botón 2 (Pasado) sube a la del Presente en `i`.
+  - Tramo 2: botón 3 (Pasado) sube a la del Presente en `y`; botón 6 (Presente) lo vuelve a subir con la del Pasado.
+  - Test con dos procesos: `tests/run_torre_test.sh`.
 - **Tests:**
   - `tests/climb_test.gd` recorre las dos escaladas enteras con saltos reales (épocas, palanca, ascensor, semilla).
   - `tests/world1_load_test.gd` carga los stages y comprueba los engranajes.
   - `tests/world1_mechanics_test.gd` cubre el progreso, la persecución, la caja sobre el botón invisible, la subida por el árbol con saltos reales, la pila de cajas (y que sin ella no se sube), y el jefe: subir a cada árbol con saltos reales y romper los 3 corazones. Hace copia del progreso real de la PC y lo restaura al terminar.
+
+### Mundo bonus · Ruinas del Bromista (trampas)
+- **Diseño:** `docs/03-plan-niveles.md` (el plan de niveles de todo el juego: principios, curva de dificultad, orden del tutorial y la tabla de trampas).
+- **Se abre** al completar *Zarzas y raíces* (`Game.WORLDS`, clave `requires`). El menú principal lista todos los mundos; los cerrados salen desactivados con "(completa X)".
+- **El giro:** en el Presente las trampas parecen inocentes; **en el Pasado se ven en rojo**. Mirar en el Pasado antes de avanzar convierte la sorpresa en un puzzle de observación.
+- **Trampas** (`scripts/stage/traps.gd`, clase `Traps`, la crea `LevelBuilder.build()`):
+  - `v` suelo que se desmorona (tiembla 0,35 s, vuelve a los 3 s);
+  - `f` suelo falso (sin colisión);
+  - `h` bloque escondido (aparece al golpearlo con la cabeza, luego es sólido);
+  - `!` pinchos que saltan al acercarse (se esconden a los 1,2 s y tardan 1 s en rearmarse);
+  - `V` bloque que cae al pasar por debajo (aplasta; caído es un escalón y **pisa botones**);
+  - `X` meta que huye hasta la meta de verdad `G`, que hasta entonces no se ve.
+  - Al morir, `reset_traps()` repone los suelos y esconde los pinchos; los bloques descubiertos o caídos se quedan.
+- **Stages** (`levels/b1_suelo` … `b5_broma`, `@vidas 5`): suelo de confianza, lo que no se ve, pinchos impacientes, cuidado arriba y la broma final.
+- **Tests:** `tests/traps_test.gd` (cada trampa en un mapa de prueba) y `tests/bonus_test.gd` (recorre los 5 stages con saltos reales; `ONLY=b3` para uno solo).
+
+### Hub · El Taller del Relojero
+- `levels/taller.txt` (`@taller`): botón del menú principal "Taller del Relojero · Ecos x/y".
+- Cada Eco rescatado aparece en su sitio (`H`); un reloj grande avanza con el total. Sin contadores en el HUD.
+
+### Arte low-poly
+- **Kenney Platformer Kit** (CC0, https://kenney.nl) en `godot/assets/kenney/` (con su `License.txt`).
+- `scripts/core/art.gd` (clase `Art`): carga los modelos, une las piezas en una malla, materiales teñidos y personajes animados.
+- Los bloques del mapa se dibujan con `MultiMeshInstance3D` por grupo (rendimiento en el teléfono): `block-grass` arriba, tierra dentro, tinte por época (Pasado cálido, Presente frío).
+- Personajes: Lía `character-oopi` (lateral y cenital), eco `character-oozi`, compañera de red `character-ooli`, Ecos perdidos `character-oobi` translúcido.
+- Decoración (hierba, flores, rocas, árboles) elegida por hash de la casilla: siempre igual, sin colisión.
 
 ### Pendiente de recibir del usuario (tras probar la última versión)
 - **Mundo 1:** ¿la dificultad y la duración de cada stage se sienten bien? ¿Se entiende qué hacer en cada uno sin explicación? ¿La velocidad de la carcoma (4.0) es justa?
@@ -261,5 +297,5 @@ Ver `godot/README.md`. Lo principal:
 ## 6. Siguiente paso
 - Probar el Mundo 1 en el teléfono y ajustar la dificultad.
 - Después:
-  - decidir el arte (hecho en código, packs CC0 o una mezcla);
-  - añadir al Mundo 1 lo que falta del vertical slice: la transición animada a la cueva ya existe; faltan los Ecos perdidos, el hub y la música.
+  - música y sonido;
+  - Mundo 2 (Puerto de las Mareas) según `docs/03-plan-niveles.md`.

@@ -1,0 +1,15 @@
+@titulo El Taller del Relojero
+@taller
+; Hub: H sitio de un Eco perdido (aparece al rescatarlo). Menú para salir.
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+# S   H H H H H H H H H H H H H H H H      #
+############################################
+############################################

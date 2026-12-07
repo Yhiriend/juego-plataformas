@@ -14,6 +14,9 @@ var _i := 0
 var _pause := START_PAUSE
 var _mat: StandardMaterial3D
 var _visual: Node3D
+var _model: Node3D
+var _anim: AnimationPlayer
+var _last_pos := Vector3.ZERO
 var _shape: CollisionShape3D
 
 
@@ -44,20 +47,13 @@ func _ready() -> void:
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.emission_enabled = true
 	_mat.emission = color * 0.6
-	var mi := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = Player.RADIUS
-	cap.height = Player.HEIGHT
-	mi.mesh = cap
-	mi.material_override = _mat
-	_visual.add_child(mi)
-	var visor := MeshInstance3D.new()
-	var vm := BoxMesh.new()
-	vm.size = Vector3(0.18, 0.16, 0.4)
-	visor.mesh = vm
-	visor.position = Vector3(0.28, 0.38, 0)
-	visor.material_override = _mat
-	_visual.add_child(visor)
+	_model = Art.character("character-oozi")
+	_model.scale = Vector3.ONE * Player.MODEL_SCALE
+	_model.position.y = -Player.HEIGHT * 0.5
+	_model.rotation.y = deg_to_rad(60)
+	_visual.add_child(_model)
+	Art.set_override(_model, _mat)
+	_anim = Art.anim_player(_model)
 
 	_teleport_to_start()
 
@@ -73,6 +69,7 @@ func _physics_process(delta: float) -> void:
 	var f: Dictionary = frames[_i]
 	global_position = f["pos"]
 	_visual.scale.x = f["facing"]
+	_animate(delta)
 	_i += 1
 	if _i >= frames.size():
 		_pause = END_PAUSE
@@ -99,3 +96,20 @@ func _enable_later() -> void:
 	await get_tree().physics_frame
 	sync_to_physics = true
 	_shape.disabled = false
+
+
+## Animación según cuánto se movió desde el último fotograma.
+func _animate(delta: float) -> void:
+	if _anim == null or delta <= 0.0:
+		return
+	var v := (global_position - _last_pos) / delta
+	_last_pos = global_position
+	var a := "idle"
+	if absf(v.y) > 1.5:
+		a = "jump" if v.y > 0.0 else "fall"
+	elif absf(v.x) > 5.0:
+		a = "sprint"
+	elif absf(v.x) > 0.4:
+		a = "walk"
+	if _anim.current_animation != a and _anim.has_animation(a):
+		_anim.play(a, 0.12)

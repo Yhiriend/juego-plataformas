@@ -1,5 +1,6 @@
 extends SceneTree
-## Carga cada stage del Mundo 1 y comprueba que se construye sin errores.
+## Carga cada stage de todos los mundos y comprueba que se construye sin errores
+## (3 engranajes y, salvo el jefe, un Eco perdido).
 ## godot --headless --path godot -s ../tests/world1_load_test.gd
 
 var fails := 0
@@ -17,8 +18,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var game = root.get_node("Game")
-	for st in game.WORLDS[0]["stages"]:
+	var stages: Array = []
+	for w in game.WORLDS:
+		stages.append_array(w["stages"])
+	for st in stages:
 		var path: String = st["path"]
+		var is_boss: bool = game.read_directives(path).get("jefe", "") != ""
+		check(game.stage_has_eco(path) != is_boss, "  %s Eco perdido" % ("sin" if is_boss else "con"))
 		game.stage_key = path
 		game.goto_level(path)
 		await create_timer(0.6).timeout
