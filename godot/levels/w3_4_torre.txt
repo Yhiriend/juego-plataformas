@@ -1,0 +1,46 @@
+@titulo La torre de engranajes
+@ecos
+@ascensor_q -5
+; Mundo 3 · 4. Escalada con ecos. Un ascensor se mueve solo mientras su botón está pisado (y
+; tiembla 1 s antes de arrancar); al soltarlo vuelve a su sitio.
+; Tramo 1: el ascensor está arriba y BAJA con el botón, que está en la otra punta: sola, cuando
+;          llegas ya ha vuelto a subir. Grábate pisándolo un rato y apartándote: el eco lo tiene
+;          abajo mientras llegas y, al apartarse, el ascensor te sube.
+; Tramo 2: muro de 4: súbete a la cabeza de tu eco.
+; Tramo 3: plataforma del Pasado: grábate en ella en el Pasado; en el Presente tu eco es el
+;          escalón hasta la repisa del Presente.
+; Tramo 4: un solo eco: escalón junto al bloque y después pisa el botón de la puerta.
+;          Eco perdido: hace falta un eco de pie en lo alto del bloque: grábate subiendo con
+;          la ayuda del eco anterior (mientras grabas, el eco viejo sigue ahí).
+; #  compartido   p PASADO   n PRESENTE   q w botón   W puerta   u ascensor   o engranaje   R Eco   C checkpoint   G meta
+########################
+#                 W    #
+#                 W    #
+#                 W    #
+#            R    W    #
+#                 W    #
+#                 W    #
+#                 W    #
+#          o      W    #
+#                 W  G #
+#             ##########
+#             ##########
+#             ##########
+#          wC ##########
+#    nnnnn##############
+#                      #
+#                      #
+#                      #
+#ppp     o             #
+#nn pp                 #
+#########           o  #
+#########              #
+#########              #
+#########   C          #
+###################uu###
+#                    ###
+#                    ###
+#                    ###
+#                    ###
+#q    S              ###
+########################
