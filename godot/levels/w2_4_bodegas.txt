@@ -1,0 +1,28 @@
+@modo topdown
+@titulo Las bodegas
+; Mundo 2 · 4 (sombra, vista cenital). Las bodegas del puerto están inundadas en el Presente (~).
+; Sin luz se va más despacio y se gasta el aire (4 s); dentro del halo (el Pasado) el agua se seca y
+; se respira. Pero los muros del Pasado (p) solo se cruzan a oscuras: aguantando la respiración.
+; Sala 1: un pasillo de agua demasiado largo para una sola bocanada; el engranaje, tras un muro del
+; Pasado bajo el agua. Sala 2: rejas en el agua y una sombra en la cámara seca; el Eco tras una reja.
+; Sala 3: pasillo de agua con dos muros del Pasado (a oscuras, aguantando el aire). El engranaje
+; está al fondo de un pasillo seco con una sombra.
+; #  muro   ~  agua (PRESENTE)   p  muro del PASADO   n  reja del PRESENTE   L farol   E sombra
+; S inicio   G meta   o engranaje   R Eco perdido
+###############################
+#S L~~~~~~~~~~~~~~~~~~~      ##
+############~############### ##
+#####o~~~~p~~###############L##
+############################ ##
+############################ ##
+#   ~~~~~n~~~~~~~~~n~~       ##
+# ####~#######   ##############
+#L####n######     #############
+# #R~~~######  E o#############
+# #############################
+# #############L###############
+#  ~~~~~~~p~~~~~~~~p~~~~~~~~ ##
+#######################  ###L##
+##############o          ### ##
+##############     E     ### G#
+###############################

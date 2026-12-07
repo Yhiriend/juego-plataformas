@@ -6,6 +6,8 @@ extends CharacterBody3D
 ##  - Mantener el botón: el halo crece. Dentro del halo es el PASADO y las sombras no entran.
 ##    Gasta energía (más cuanto más grande).
 ##  - Toque corto: destello que aturde a las sombras cercanas.
+##  - Agua (Mundo 2, casillas `~`): sin luz se va más despacio y se gasta el aire; el halo
+##    (el Pasado) seca el agua alrededor y deja respirar. El stage pone `submerged`.
 
 signal died
 signal flashed(radius: float)
@@ -34,11 +36,16 @@ const FLASH_RADIUS := 5.5
 const FLASH_COOLDOWN := 1.2
 
 const HALO_COLOR := Color(1.0, 0.75, 0.4)
+const BREATH := 4.0            # segundos de aire bajo el agua
+const BREATH_REFILL := 4.0     # aire/s al respirar (lleno en 1 s)
+const WATER_SPEED := 0.7       # factor de velocidad en el agua
 
 var input_enabled := true
 var energy := ENERGY_MAX
 var halo := 0.0                # radio actual del halo del tiempo (0 = apagado)
 var holding := false
+var submerged := false         # lo pone el stage: en agua y sin luz
+var breath := BREATH
 
 var _press_time := 0.0
 var _flash_cd := 0.0
@@ -53,6 +60,7 @@ var _disc: MeshInstance3D
 var _disc_mat: StandardMaterial3D
 var _ring_mat: StandardMaterial3D
 var _lamp_mesh: MeshInstance3D
+var _breath_label: Label3D
 
 
 func _ready() -> void:
@@ -145,7 +153,7 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector2.ZERO
 	if input_enabled:
 		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var target := Vector3(dir.x, 0, dir.y) * SPEED
+	var target := Vector3(dir.x, 0, dir.y) * SPEED * (WATER_SPEED if submerged else 1.0)
 	velocity = velocity.move_toward(target, ACCEL * delta)
 	velocity.y = 0.0
 	move_and_slide()
@@ -158,6 +166,31 @@ func _physics_process(delta: float) -> void:
 			_anim.play(want, 0.12)
 
 	_handle_light(delta)
+	_update_breath(delta)
+
+
+func _update_breath(delta: float) -> void:
+	if submerged:
+		breath -= delta
+	else:
+		breath = minf(BREATH, breath + BREATH_REFILL * delta)
+	var show := breath < BREATH - 0.01
+	if _breath_label == null:
+		if not show:
+			return
+		_breath_label = Label3D.new()
+		_breath_label.font_size = 110
+		_breath_label.pixel_size = 0.006
+		_breath_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_breath_label.no_depth_test = true
+		_breath_label.outline_size = 10
+		_breath_label.position = Vector3(0, HEIGHT + 0.5, 0)
+		add_child(_breath_label)
+	_breath_label.visible = show
+	_breath_label.text = "○".repeat(ceili(maxf(breath, 0.0)))
+	_breath_label.modulate = Color(1.0, 0.5, 0.45) if breath < 1.5 else Color(0.75, 0.95, 1.0)
+	if breath <= 0.0:
+		die()
 
 
 func _handle_light(delta: float) -> void:
@@ -262,6 +295,8 @@ func respawn(pos: Vector3) -> void:
 	_dead = false
 	energy = ENERGY_MAX
 	halo = 0.0
+	breath = BREATH
+	submerged = false
 
 
 func is_dead() -> bool:

@@ -11,6 +11,7 @@ extends Node3D
 ##   l  farol apagado: solo lo enciende la guía (cooperativo), desde el Pasado
 ##   E  sombra          S  inicio   G  meta   o  engranaje
 ##   R  Eco perdido (habitante translúcido; se guarda en cuanto se toca)
+##   ~  agua del Presente (Mundo 2): el halo la seca; sin luz se gasta el aire (ver TopDownPlayer)
 ##
 ## Cooperativo (2 teléfonos): la Lía del PRESENTE lleva el farol y juega como en solo. La del
 ## PASADO es la GUÍA: ve la cueva iluminada (su época), las sombras tenues, la luz del farol
@@ -26,6 +27,7 @@ const COL_WALL := Color(0.22, 0.22, 0.27)
 const COL_FLOOR := Color(0.16, 0.15, 0.17)
 const COL_PAST := Color(0.93, 0.66, 0.30)
 const COL_PRESENT := Color(0.38, 0.52, 0.72)
+const COL_WATER := Color(0.15, 0.42, 0.75, 0.55)
 const SHADOW_RATE := 1.0 / 15.0
 const PING_MARKER_TIME := 2.5
 
@@ -60,6 +62,7 @@ var _ping_t := 0.0
 var _shadow_t := 0.0
 
 var _era_cells: Array[Dictionary] = []
+var _water_cells: Array[Dictionary] = []   # {center, mesh}
 var _spin: Array[Node3D] = []
 var _mats := {}
 var _gear_nodes: Array = []        # índice -> {holder, area} (null si recogido)
@@ -173,6 +176,9 @@ func _build_level() -> void:
 					_gear(c)
 				"R":
 					_lost_eco(c)
+				"~":
+					if not guide:   # en el Pasado (la guía) las bodegas están secas
+						_water(c)
 			col += 1
 	if guide:
 		_apply_past_view()
@@ -242,6 +248,24 @@ func _bridge(c: Vector3, col: int, row: int) -> void:
 	var mi := _box(c + Vector3(0, -0.1, 0), Vector3(0.98, 0.2, 0.98), m)
 	mi.visible = false
 	_era_cells.append({"type": "=", "center": c, "mesh": mi, "active": false, "col": col, "row": row})
+
+
+func _water(c: Vector3) -> void:
+	var mi := _box(c + Vector3(0, 0.3, 0), Vector3(1.0, 0.04, 1.0), _water_mat())
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_water_cells.append({"center": c, "mesh": mi})
+
+
+func _water_mat() -> StandardMaterial3D:
+	if not _mats.has("water"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = COL_WATER
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color(0.1, 0.3, 0.6) * 0.6
+		m.roughness = 0.2
+		_mats["water"] = m
+	return _mats["water"]
 
 
 ## Guía: el suelo que en el Presente se hundió se ve agrietado.
@@ -564,12 +588,33 @@ func _bridge_active_at(col: int, row: int) -> bool:
 	return false
 
 
+## El halo seca el agua: se esconde la de las casillas iluminadas.
+func _update_water() -> void:
+	var p := player.global_position
+	var reach := player.halo + 0.8
+	for w in _water_cells:
+		var c: Vector3 = w["center"]
+		var dry := Vector2(c.x - p.x, c.z - p.z).length() <= reach and is_lit(c)
+		(w["mesh"] as MeshInstance3D).visible = not dry
+
+
+## ¿Lía está en el agua sin luz? (se gasta el aire)
+func is_submerged() -> bool:
+	if _water_cells.is_empty() or player.is_dead():
+		return false
+	var c := Vector3(roundi(player.global_position.x), 0, roundi(player.global_position.z))
+	return _cell(int(c.x), int(c.z)) == "~" and not is_lit(c)
+
+
 # --- Bucle ----------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_update_era_cells()
+	if not _water_cells.is_empty():
+		_update_water()
+		player.submerged = is_submerged()
 	if coop:
 		_coop_tick(delta)
 	if player.is_dead() or finished:
@@ -642,7 +687,7 @@ func _safe_spot(l: Vector3) -> Vector3:
 	for o in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 0),
 			Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
 		var ch := _cell(col + o.x, row + o.y)
-		if not "#pn_=%".contains(ch):
+		if not "#pn_=%~".contains(ch):
 			return Vector3(col + o.x, 0, row + o.y)
 	return Vector3(l.x, 0, l.z)
 
