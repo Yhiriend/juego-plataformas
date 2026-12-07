@@ -1,0 +1,21 @@
+@titulo Subirse al eco: tu eco es una plataforma
+@ecos
+; Mundo 3 · 2. El eco es sólido: Lía puede ponerse de pie en su cabeza (1,5 más alto).
+; Sala 1: un muro de 4 que sola no se sube: grábate quieta junto a él y apártate.
+; Sala 2: un muro de 6: el eco tiene que estar de pie en el escalón.
+; Sala 3: un solo eco para dos cosas: primero escalón junto al muro, después pisa el botón de la puerta.
+; Eco perdido: en la repisa alta, con el eco de pie en el escalón de abajo.
+; #  compartido   q  botón   Q puerta
+; S inicio   C checkpoint   G meta   o engranaje   R Eco perdido
+############################################################
+#                                             Q            #
+#                                             Q            #
+#                                             Q            #
+#                      o                      Q      R     #
+#                     ##                      Q     ##     #
+#         o           ##               o      Q            #
+#        ##           ##              ##      Q            #
+#        ##           ##              ##      Q            #
+#        ##       ##  ##              ##      Q  ##        #
+# S      ##  C    ##  ##   C      q   ##      Q  ##     G  #
+############################################################

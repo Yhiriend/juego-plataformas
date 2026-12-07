@@ -231,6 +231,7 @@
 ### Mundo 3 · Fábrica de Relojes (en curso)
 - **Plan:** `docs/03-plan-niveles.md` §3c. Se abre al vencer al Leviatán. Usa el eco que ya existía (`@ecos`, `scripts/player/echo.gd`).
 - **1 · El primer eco** (`w3_1_eco.txt`, 60×12): tres salas con puerta lejos del botón (sola no se llega), la segunda con engranajes en plataformas (grabar más rato) y la tercera con botón del Pasado y zarzas del Pasado (grabar en el Pasado, cruzar en el Presente). El Eco perdido está sobre un pilar: se sube a la cabeza del propio eco. `tests/w3_1_test.gd` graba con el botón ⌛ de verdad (mantener y soltar): salidas falsas y recorrido completo con 3 engranajes y Eco sin morir.
+- **2 · Subirse al eco** (`w3_2_subirse.txt`, 60×12): muros de 4 y de 6 que sola no se suben (desde la cabeza del eco se gana 1,5; para el de 6, el eco en un escalón). En la sala 3, un solo eco es escalón junto al muro y luego pisa el botón de la puerta. `tests/w3_2_test.gd`: salidas falsas y recorrido completo con 3 engranajes y Eco sin morir.
 - Ojo al grabar: el eco aparece donde empezó la grabación; si Lía sigue ahí, la empuja. Grabarse quieta y apartarse al final.
 - **Para ajustar tras probar en el teléfono:** los huecos de una casilla del pasillo (hay que pararse en 0,5 de margen) quizá sean demasiado exigentes.
 - **El Eco perdido (`R`) ahora también funciona en los stages cenitales** (`topdown_stage.gd`).
