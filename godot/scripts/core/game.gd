@@ -51,6 +51,11 @@ const WORLDS := [
 		{"title": "T9 · El último engranaje", "path": "res://levels/t9_ultimo.txt"},
 		{"title": "G1 · Guardián: el Autómata del Péndulo", "path": "res://levels/g1_automata.txt"},
 	]},
+	# Mundo 2: el nivel del agua según la época (docs/03-plan-niveles.md, §3b). Se abre al vencer al jefe 1.
+	{"title": "Mundo 2 · Puerto de las Mareas", "requires": "res://levels/w1_jefe.txt",
+		"requires_title": "El Árbol Ancestral", "stages": [
+		{"title": "1 · La marea", "path": "res://levels/w2_1_marea.txt"},
+	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
 const TALLER_LEVEL := "res://levels/taller.txt"
@@ -71,6 +76,7 @@ const LEVELS := [
 	{"title": "Torre · Laberinto: el corazón", "path": "res://levels/t8_lab_corazon.txt"},
 	{"title": "Torre · El último engranaje", "path": "res://levels/t9_ultimo.txt"},
 	{"title": "Torre · Guardián: el Autómata", "path": "res://levels/g1_automata.txt"},
+	{"title": "Mundo 2 · La marea", "path": "res://levels/w2_1_marea.txt"},
 ]
 
 var level_path := ""

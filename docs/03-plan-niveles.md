@@ -66,6 +66,29 @@ Objetivo del mundo: que al terminar el jugador domine **las Dos Épocas** y enti
 
 ---
 
+## 3b. Mundo 2 · Puerto de las Mareas
+
+Pasado: una aldea de pescadores con el agua baja. Presente: la ciudad sumergida, con el agua alta. Objetivo del mundo: que el jugador use **el nivel del agua** como herramienta. El agua alta del Presente es un **ascensor** (nadando se sube a donde no llega un salto) y a la vez una **barrera** (un túnel inundado no se cruza sin aire). El agua baja del Pasado deja caminar por el fondo.
+
+**Reglas del agua** (`@agua <presente> <pasado>`: altura de la superficie en cada época):
+- **Nadar:** mantener ▲ sube; al llegar a la superficie, Lía sale de un salto normal (alcanza repisas hasta **+2 sobre el agua**). Abajo bucea rápido. Sin tocar nada, se hunde despacio.
+- **Aliento:** con la cabeza bajo el agua aguanta **5 s** (burbujas sobre la cabeza; rojas al final). Nadando a 4,5 casillas/s, un tramo sumergido de **más de ~20 casillas** no se cruza.
+- **Marca de la otra época:** una línea discontinua muestra hasta dónde llegará el agua al cambiar de época.
+- Cambiar de época bajo el agua del Presente al Pasado te deja caer al fondo seco; al revés, te deja bajo el agua (cuenta el aliento).
+
+| # | Stage | Mecánica nueva | Qué aprende el jugador | Reto | Estado |
+|---|---|---|---|---|---|
+| 1 | **La marea** | Agua según la época, nadar, aliento | 1) Del muelle a la repisa solo se llega nadando en el Presente. 2) Un túnel de 30 casillas está inundado en el Presente (te ahogas) y seco en el Pasado; al salir, el pozo solo se sube con el agua del Presente. 3) Una poza de pinchos: en el Pasado es un foso; en el Presente se nada por encima y se bucea bajo un muro hundido (pegada a su base, por encima de los pinchos). Eco: salir del agua de un salto y cambiar al Pasado en lo alto para aterrizar en una repisa del Pasado. | 1 | ✅ Hecho (`w2_1_marea.txt`, test `tests/w2_1_test.gd`) |
+| 2 | **Barriles a flote** | Barriles que flotan en la superficie de la época | De pie sobre un barril en el Pasado (agua baja), cambiar al Presente lo sube con el agua: un ascensor de marea. Al revés, para bajar. | 2 | Por hacer |
+| 3 | **El faro** (escalada) | Escalada con agua | Subir nadando en el Presente y por escalones del Pasado; palanca y ascensor del faro. | 2 | Por hacer |
+| 4 | **Las bodegas** (sombra) | Laberinto cenital inundado | El halo (Pasado) seca el agua a tu alrededor: sin luz, el aliento se acaba. | 3 | Por hacer |
+| 5 | **Las esclusas** | Compuertas | Un botón cierra una esclusa y esa zona guarda el agua de la época en que se cerró. | 3 | Por hacer |
+| 6 | **Corrientes** | Corrientes submarinas | Corrientes que empujan y solo existen en una época: cambiar de época para salir de una. | 4 | Por hacer |
+| 7 | **¡El tsunami!** | Persecución | La ola persigue a Lía por el puerto: correr en el Pasado y nadar en el Presente. | 4 | Por hacer |
+| 8 | **El Leviatán** (jefe) | — | Subir y bajar el agua cambiando de época para dejar al aire sus puntos débiles. | 5 | Por hacer |
+
+---
+
 ## 4. Mundo bonus · Ruinas del Bromista (trampas)
 
 Un mundo de **trampas que se esconden**, al estilo de los plataformas "troll": suelos que se caen, bloques invisibles, pinchos que salen de golpe, bloques que caen del techo y una meta que huye. Los stages, los mapas y las trampas son propios.
@@ -178,7 +201,7 @@ Para que la vista cenital no quede solo en la Torre, **cada mundo de la campaña
 
 | Mundo | Regla nueva (GDD) | Cómo se enseña |
 |---|---|---|
-| 2 · Puerto de las Mareas | Nivel del agua según la época | Stage 1: el agua alta del Presente tapa un camino que en el Pasado está seco. |
+| 2 · Puerto de las Mareas | Nivel del agua según la época | Ver §3b. |
 | 3 · Fábrica de Relojes | Ecos (grabar a la Lía del Pasado) | Stage 1: un botón que hay que mantener pisado mientras pasas por la puerta. |
 | 4 · Desierto de Arena Lenta | Objetos fuera del tiempo (dorados) | Un objeto dorado que se queda igual en las dos épocas sirve de ancla. |
 | 5 · Ciudad Flotante | Enemigos en las dos épocas | Primero un enemigo lento en un pasillo ancho; después en espacios estrechos. |

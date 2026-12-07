@@ -1,0 +1,29 @@
+@titulo La marea · mantén ▲ para nadar
+@agua 8 1
+; Mundo 2 · 1. El agua sube y baja según la época: alta en el Presente (ciudad sumergida),
+; baja en el Pasado (la aldea). Mantener salto = nadar hacia arriba y saltar fuera; abajo = bucear.
+; Con la cabeza bajo el agua solo aguantas 5 s.
+; Sala 1: nadar hasta la repisa. Sala 2: túnel inundado en el Presente, seco en el Pasado; el pozo
+; solo se sube en el Presente. Sala 3: pinchos que en el Pasado son un foso; en el Presente se
+; nada por encima y se bucea bajo el muro hundido.
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   o engranaje   R Eco   C checkpoint   G meta
+#                               ##############################                                 #
+#                               ##############################                                 #
+#                               ##############################                                 #
+#                               ##############################                                 #
+#                               ##############################                                 #
+#                               ##############################                                 #
+#                               ##############################                    nn           #
+#                               ##############################                    nn           #
+#                               ##############################                    nn           #
+#               R        C      ##############################          C         nn        G  #
+#  S           pp    #######    ##############################        #######     nn     #######
+########             #######    ##############################        #######     nn     #######
+########             #######    ##############################        #######     nn     #######
+########             #######    ##############################        #######     nn     #######
+########             #######    ##############  ##############        #######     nn     #######
+########             #######    ##############o ##############        #######            #######
+########             #######    ##############  ##############        #######            #######
+########             #######                                          #######        o   #######
+########      o      #######                                          #######^^^^^^^^^^^^#######
+################################################################################################

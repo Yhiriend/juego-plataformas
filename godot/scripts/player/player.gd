@@ -23,6 +23,15 @@ const MAX_FALL := 24.0
 const COYOTE_TIME := 0.10
 const JUMP_BUFFER := 0.12
 
+# --- Agua (Mundo 2): cada época tiene su nivel ---
+const SWIM_SPEED := 4.5
+const SWIM_ACCEL := 22.0
+const SWIM_RISE := 4.0       # manteniendo salto
+const SWIM_SINK := 2.0       # sin tocar nada
+const SWIM_DIVE := 5.0       # manteniendo abajo
+const SWIM_DAMP := 30.0      # frenada vertical al entrar en el agua
+const BREATH := 5.0          # segundos con la cabeza bajo el agua
+
 const RADIUS := 0.35
 const HEIGHT := 1.5
 
@@ -44,6 +53,10 @@ var facing := 1.0
 var kill_y := -4.0
 var recording := false
 var rewinding := false
+## Altura de la superficie del agua en cada época (índice = TimeManager.Era); -INF = sin agua.
+var water_levels := [-INF, -INF]
+var breath := BREATH
+var _breath_label: Label3D
 
 var _coyote := 0.0
 var _buffer := 0.0
@@ -119,10 +132,39 @@ func _physics_process(delta: float) -> void:
 	var accel := ACCEL_GROUND if on_floor else ACCEL_AIR
 	if absf(dir) < 0.01 and on_floor:
 		accel = DECEL_GROUND
-	velocity.x = move_toward(velocity.x, dir * RUN_SPEED, accel * delta)
+	if not in_water():
+		velocity.x = move_toward(velocity.x, dir * RUN_SPEED, accel * delta)
 	if absf(dir) > 0.1:
 		facing = signf(dir)
 
+	if in_water():
+		_swim(dir, delta)
+	else:
+		_land_physics(on_floor, delta)
+
+	_handle_time_button(delta)
+
+	move_and_slide()
+	position.z = 0.0
+	velocity.z = 0.0
+	_update_breath(delta)
+
+	if is_on_floor() and not _was_on_floor:
+		_squash = Vector2(1.2, 0.8)
+	_was_on_floor = is_on_floor()
+
+	if recording:
+		_echo_frames.append({"pos": global_position, "facing": facing})
+		if _echo_frames.size() >= ECHO_MAX_FRAMES:
+			_stop_recording()
+
+	_push_history()
+
+	if global_position.y < kill_y or _touching_hazard() or breath <= 0.0:
+		die()
+
+
+func _land_physics(on_floor: bool, delta: float) -> void:
 	# Coyote time y buffer de salto
 	_coyote = COYOTE_TIME if on_floor else _coyote - delta
 	if input_enabled and Input.is_action_just_pressed("jump"):
@@ -142,25 +184,60 @@ func _physics_process(delta: float) -> void:
 	var g := GRAVITY_UP if (velocity.y > 0.0 and holding_jump) else GRAVITY_DOWN
 	velocity.y = maxf(velocity.y - g * delta, -MAX_FALL)
 
-	_handle_time_button(delta)
 
-	move_and_slide()
-	position.z = 0.0
-	velocity.z = 0.0
+# --- Agua ---------------------------------------------------------------------
 
-	if is_on_floor() and not _was_on_floor:
-		_squash = Vector2(1.2, 0.8)
-	_was_on_floor = is_on_floor()
+func water_surface() -> float:
+	return water_levels[TimeManager.era]
 
-	if recording:
-		_echo_frames.append({"pos": global_position, "facing": facing})
-		if _echo_frames.size() >= ECHO_MAX_FRAMES:
-			_stop_recording()
 
-	_push_history()
+## Nadando: con el centro del cuerpo bajo la superficie.
+func in_water() -> bool:
+	return global_position.y + HEIGHT * 0.5 < water_surface()
 
-	if global_position.y < kill_y or _touching_hazard():
-		die()
+
+func head_under() -> bool:
+	return global_position.y + HEIGHT - 0.1 < water_surface()
+
+
+## Mantener salto = nadar hacia arriba (y, al llegar a la superficie, saltar fuera);
+## abajo = bucear; sin tocar nada se hunde despacio.
+func _swim(dir: float, delta: float) -> void:
+	velocity.x = move_toward(velocity.x, dir * SWIM_SPEED, SWIM_ACCEL * delta)
+	_coyote = 0.0
+	_buffer = 0.0
+	var up := input_enabled and Input.is_action_pressed("jump")
+	var down := input_enabled and Input.is_action_pressed("move_down")
+	var center := global_position.y + HEIGHT * 0.5
+	if up and center > water_surface() - 0.3:
+		velocity.y = sqrt(2.0 * GRAVITY_UP * JUMP_HEIGHT)   # sale del agua de un salto
+		_squash = Vector2(0.8, 1.2)
+		return
+	var target := SWIM_RISE if up else (-SWIM_DIVE if down else -SWIM_SINK)
+	velocity.y = move_toward(velocity.y, target, SWIM_DAMP * delta)
+
+
+func _update_breath(delta: float) -> void:
+	if head_under():
+		breath -= delta
+	else:
+		breath = BREATH
+	if _breath_label == null:
+		if not head_under():
+			return
+		_breath_label = Label3D.new()
+		_breath_label.font_size = 110
+		_breath_label.pixel_size = 0.006
+		_breath_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_breath_label.no_depth_test = true
+		_breath_label.outline_size = 10
+		_breath_label.modulate = Color(0.75, 0.95, 1.0)
+		_breath_label.position = Vector3(0, HEIGHT + 0.6, 0.5)
+		add_child(_breath_label)
+	_breath_label.visible = head_under()
+	var n := ceili(maxf(breath, 0.0))
+	_breath_label.text = "○".repeat(n)
+	_breath_label.modulate = Color(1.0, 0.5, 0.45) if breath < 2.0 else Color(0.75, 0.95, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -380,6 +457,7 @@ func respawn(pos: Vector3) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	_history.clear()
+	breath = BREATH
 	revive()
 	_squash = Vector2(0.7, 1.3)
 

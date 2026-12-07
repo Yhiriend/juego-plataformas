@@ -241,13 +241,14 @@ func _campaign_page() -> void:
 	Game.menu_page = "campana"
 	_box.add_child(UITheme.title("Campaña", 44))
 	var n: int = Game.WORLDS.size()
-	var grid := _grid(mini(n, 3), 16)
+	var grid := _grid(mini(n, 4), 16)
+	var tile := Vector2(330, 250) if n <= 3 else Vector2(262, 250)
 	var first: Button
 	for w in n:
 		var world: Dictionary = Game.WORLDS[w]
 		var open := Game.world_unlocked(w)
 		var parts: PackedStringArray = (world["title"] as String).split(" · ", true, 1)
-		var t := _tile(Vector2(330, 250), _world_page.bind(w), grid)
+		var t := _tile(tile, _world_page.bind(w), grid)
 		var b: Button = t[0]
 		b.disabled = not open
 		_tile_label(t[1], parts[0], 22, UITheme.ORANGE if open else LOCKED)
@@ -270,7 +271,7 @@ func _campaign_page() -> void:
 				ecos_total += 1
 				ecos += int(Game.eco_rescued(st["path"]))
 		_tile_label(t[1], "Stages %d/%d" % [done, world["stages"].size()], 20, UITheme.TEXT)
-		_tile_label(t[1], "Engranajes %d/%d · Ecos %d/%d" % [got, total, ecos, ecos_total], 20, DIM)
+		_tile_label(t[1], "Engranajes %d/%d · Ecos %d/%d" % [got, total, ecos, ecos_total], 20 if n <= 3 else 17, DIM)
 		if first == null or (w == Game.menu_world):
 			first = b
 	_button("← Volver", _main_page, Vector2(320, 60))

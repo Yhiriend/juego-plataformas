@@ -51,6 +51,7 @@ var _cam_focus := Vector3.ZERO
 var _cam_locked := false
 var chase: ChaseWall          # muro de la persecución (@persecucion)
 var boss: Node3D              # jefe del mundo (@jefe)
+var water: Water              # agua del Mundo 2 (@agua <presente> <pasado>)
 
 
 func _ready() -> void:
@@ -117,6 +118,14 @@ func _ready() -> void:
 			chase.setup_vertical(self, spd, level.spawn.y, level.max_x)
 		else:
 			chase.setup(self, spd, level.spawn.x, level.max_y)
+	if directives.has("agua"):
+		var lv: PackedStringArray = str(directives["agua"]).split(" ", false)
+		var present := float(lv[0]) if lv.size() > 0 else -INF
+		var past := float(lv[1]) if lv.size() > 1 else -INF
+		water = Water.new()
+		add_child(water)
+		water.setup(present, past, level.min_x, level.max_x)
+		player.water_levels = [present, past]
 	if directives.get("jefe", "") == "arbol" and not coop:
 		boss = AncestralTree.new()
 		add_child(boss)
