@@ -1,0 +1,27 @@
+@titulo El Leviatán
+@jefe leviatan
+@agua 9 2
+@vidas 5
+; Jefe del Mundo 2. Sus agallas (K) están acorazadas bajo el agua: hay que tocarlas al aire.
+; Entre las dos aguas: nadar hasta ellas en el Presente y cambiar al Pasado (el agua baja).
+; Por encima del agua del Presente: saltar desde el agua, o desde la balsa (B) la más alta.
+; Ataca con coletazos que salen del fondo donde estás (un remolino avisa), en las dos épocas.
+; #  compartido   K agalla   F cabeza   m medusa (PRESENTE)   B barril   S inicio
+#                                              #
+#                                              #
+#                                              #
+#                                  K           #
+#                                        #######
+#                                        #######
+#                   K                    #######
+#  S                                     ##F####
+######                                   #######
+######                                   #######
+######      K             m K m          #######
+######                                   #######
+######                      m            #######
+######                                   #######
+######                                   #######
+######                                   #######
+######                             BB    #######
+################################################

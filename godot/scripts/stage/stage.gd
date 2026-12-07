@@ -146,6 +146,10 @@ func _ready() -> void:
 		boss = PendulumAutomaton.new()
 		add_child(boss)
 		boss.setup(self)
+	elif directives.get("jefe", "") == "leviatan" and not coop:
+		boss = Leviathan.new()
+		add_child(boss)
+		boss.setup(self)
 	if directives.has("taller") and not coop:
 		_build_taller()
 	if coop:

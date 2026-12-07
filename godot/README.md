@@ -123,6 +123,7 @@ Las directivas al principio del archivo configuran el stage:
 - `@vidas <n>`: vidas del stage (3 por defecto).
 - `@taller`: el hub; `H` marca el sitio de cada Eco rescatado.
 - `@jefe arbol`: el Árbol Ancestral. Usa los marcadores `K` (corazones) y `F` (cara del tronco).
+- `@jefe leviatan` (con `@agua`): el Leviatán, jefe del Mundo 2. Sus agallas `K` se rompen al tocarlas al aire (no bajo el agua de la época); `F` es su cabeza.
 - `@jefe pendulo` + `@pendulo <x> <y> <largo> <amplitud°>`: el Autómata del Péndulo (Guardián de la Torre). El péndulo mata en el Presente; se vence con una caja sobre cada botón del Presente `4 5 6`.
 
 Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/core/game.gd`.
