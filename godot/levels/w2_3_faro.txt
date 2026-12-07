@@ -1,0 +1,59 @@
+@titulo El faro
+@agua 16 1
+@empieza pasado
+@ascensor_q 10
+@palanca_q pasado
+@palancas_reinician
+; Mundo 2 · 3. Escalada. Se empieza en el sótano seco del Pasado: los escalones (p) suben hasta la
+; ventana, pero en el Presente el pozo izquierdo es una trampa (techo cerrado y medusa en la ventana).
+; Al otro lado, cambiar al Presente: el agua sube y se nada hasta la repisa. En el fondo del pozo
+; derecho espera el Eco (bajar en el Pasado, subir nadando en el Presente: 5 s de aire).
+; Luego, escalera de caracol con escalones de cada época, y el ascensor del faro: su palanca solo
+; funciona en el Pasado; arriba, el último escalón es del Presente.
+; #  compartido   p PASADO   n PRESENTE   m medusa   j palanca   u ascensor   o engranaje   R Eco   C checkpoint   G meta
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                 G    #
+#      #################
+# o                    #
+#   nn                 #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#                      #
+#  j  C                #
+#uu####                #
+#                      #
+#      nn              #
+#                      #
+#         pp     o     #
+#                      #
+#            nn        #
+#                    C #
+#                 ######
+#                      #
+#                      #
+#                      #
+#############          #
+#          ## m        #
+#                      #
+#          mm          #
+#                   m  #
+#          ##ppp       #
+#          ##          #
+#       pp ##   o      #
+#          ##          #
+#     pp   ##          #
+#          ##          #
+#   pp     ##          #
+# S        ##       R  #
+########################

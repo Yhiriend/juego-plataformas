@@ -56,6 +56,7 @@ const WORLDS := [
 		"requires_title": "El Árbol Ancestral", "stages": [
 		{"title": "1 · La marea", "path": "res://levels/w2_1_marea.txt"},
 		{"title": "2 · Barriles a flote", "path": "res://levels/w2_2_barriles.txt"},
+		{"title": "3 · El faro", "path": "res://levels/w2_3_faro.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -79,6 +80,7 @@ const LEVELS := [
 	{"title": "Torre · Guardián: el Autómata", "path": "res://levels/g1_automata.txt"},
 	{"title": "Mundo 2 · La marea", "path": "res://levels/w2_1_marea.txt"},
 	{"title": "Mundo 2 · Barriles a flote", "path": "res://levels/w2_2_barriles.txt"},
+	{"title": "Mundo 2 · El faro", "path": "res://levels/w2_3_faro.txt"},
 ]
 
 var level_path := ""

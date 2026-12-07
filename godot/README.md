@@ -110,6 +110,7 @@ Las directivas al principio del archivo configuran el stage:
 - `@modo topdown`: stage con vista cenital, con su propia leyenda: `n p _ = L E` y, para el coop, `%` (suelo falso) y `l` (farol apagado).
 - `@coop`: stage pensado para el cooperativo. Es informativo: lo que aparece en el lobby es la lista `Game.COOP_LEVELS`.
 - `@coop_siguiente <ruta>`: stage coop al que se pasa al completar este.
+- `@empieza pasado`: el stage empieza en el Pasado (por defecto, en el Presente; en coop manda la época de cada jugadora).
 - `@agua <presente> <pasado>`: altura de la superficie del agua en cada época (Mundo 2). Lía nada (mantener ▲ sube, abajo bucea) y aguanta 5 s con la cabeza bajo el agua.
 - `@persecucion <velocidad> [arriba]`: un muro de carcoma persigue a Lía (con `arriba`, sube desde abajo como un suelo). Si la alcanza, vuelve al checkpoint.
 - `@ascensor_q|w|e <n>`: cuánto sube el ascensor de ese canal (4 por defecto; negativo = baja).

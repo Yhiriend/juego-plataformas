@@ -60,7 +60,8 @@ func _ready() -> void:
 	directives = Game.read_directives(level_path)
 	lives = int(directives.get("vidas", LIVES))
 	coop = Net.is_coop()
-	TimeManager.set_era(Net.my_era() if coop else TimeManager.Era.PRESENT)
+	var start_era: int = TimeManager.Era.PAST if directives.get("empieza", "") == "pasado" else TimeManager.Era.PRESENT
+	TimeManager.set_era(Net.my_era() if coop else start_era)
 	checkpoint_era = TimeManager.era
 	_build_environment()
 

@@ -219,7 +219,8 @@
 - **1 · La marea** (`w2_1_marea.txt`, 96×20): muelle y repisa, túnel inundado (seco en el Pasado) con pozo, y poza de pinchos con un muro hundido por el que se bucea. `tests/w2_1_test.gd` hace el recorrido completo con los 3 engranajes y el Eco, sin morir.
 - **Menú:** con 4 mundos, la campaña los pone en una fila.
 - **2 · Barriles a flote** (`w2_2_barriles.txt`, 78×17): barril y repisa alta, puente de balsas sobre medusas (en el Pasado cada balsa queda a otra altura) y ascensor de marea. `tests/w2_2_test.gd` hace el recorrido completo con los 3 engranajes y el Eco, sin morir.
-- **Por hacer:** stages 3 a 8 (siguiente: *El faro*, escalada).
+- **3 · El faro** (`w2_3_faro.txt`, 24×46, escalada): empieza en el Pasado (directiva nueva `@empieza pasado`). Escalones del Pasado hasta la ventana (en el Presente el pozo izquierdo ahoga y la ventana tiene medusa), subida a nado en el Presente, escalera de caracol de escalones de cada época y ascensor del faro con palanca solo del Pasado. El Eco está en el fondo del pozo derecho: la subida a nado deja ~1,4 s de aire al test. `tests/w2_3_test.gd` hace el recorrido completo con los 3 engranajes y el Eco, sin morir.
+- **Por hacer:** stages 4 a 8 (siguiente: *Las bodegas*, sombra).
 - **Para ajustar tras probar en el teléfono:** los huecos de una casilla del pasillo (hay que pararse en 0,5 de margen) quizá sean demasiado exigentes.
 - **El Eco perdido (`R`) ahora también funciona en los stages cenitales** (`topdown_stage.gd`).
 - **Test:** `tests/maze_test.gd` resuelve cada laberinto sobre el mapa con un modelo de energía conservador. Comprueba que se puede resolver, que exige el halo (y apagarlo junto a los muros del Pasado) y la distancia de las sombras, y además carga el stage y rescata el Eco.
