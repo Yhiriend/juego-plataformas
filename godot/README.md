@@ -95,6 +95,8 @@ Los niveles son archivos de texto en `levels/`; la leyenda está al principio de
 | `1 2 3` | Botón del **Pasado**: solo existe y se pisa en el Pasado (abre `Q W E`) |
 | `4 5 6` | Botón del **Presente**: solo existe y se pisa en el Presente (abre `Q W E`) |
 | `Q W E` | Puertas (compartidas) |
+| `B` | Barril (varios seguidos = una balsa): flota en la superficie del agua de la época (`@agua`) o se apoya en el suelo; lleva a Lía al subir y bajar |
+| `m` | Medusa: peligro del Presente que flota en el agua (varias seguidas = una, en el centro) |
 | `s` | Semilla: la planta la Lía del Pasado pulsando abajo encima; en el Presente crecen el tronco y las copas `a`. En solitario (no en coop ni jefe), pulsar abajo sobre una ya plantada la arranca |
 | `a` | Copa del árbol: plataforma del Presente que aparece al plantar la semilla más cercana |
 | `b` | Caja: la empuja la Lía del Pasado; en el Presente sigue donde la dejó, sirve de escalón y pisa botones |

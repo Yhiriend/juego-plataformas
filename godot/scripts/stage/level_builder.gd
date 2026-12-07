@@ -27,7 +27,7 @@ const CHANNEL_COLORS := [Color(0.95, 0.45, 0.35), Color(0.5, 0.85, 0.45), Color(
 const DOOR_CLOSE_DELAY := 0.25
 
 const DEPTH := 2.0
-const MERGEABLE := "#pngt^xzauiyf!V"
+const MERGEABLE := "#pngt^xzauiyf!VBm"
 const LEVER_CHARS := "jkl"     # palanca del canal q w e (se queda puesta)
 const ELEVATOR_CHARS := "uiy"  # ascensor del canal q w e
 const ELEVATOR_SPEED := 3.0
@@ -105,6 +105,8 @@ var _crate_cast_v: BoxShape3D
 var eco_pos := Vector3.INF
 ## Trampas (mundo bonus) y meta: con una meta que huye (X), la meta G no aparece hasta que llega.
 var traps: Traps
+## Barriles y medusas del Mundo 2 (dependen del nivel del agua).
+var tide: Tide
 var goal_pos := Vector3.INF
 var _goal_nodes: Dictionary = {}   # {holder, area, mat}
 var _fake_goal_pos := Vector3.INF
@@ -125,6 +127,8 @@ func build(path: String) -> void:
 				lever_era[i] = TimeManager.Era.PRESENT
 	traps = Traps.new(self)
 	add_child(traps)
+	tide = Tide.new(self)
+	add_child(tide)
 	_lines = lines
 	var h := lines.size()
 	max_y = h
@@ -194,6 +198,10 @@ func _make_run(ch: String, col: int, length: int, y: float) -> void:
 			traps.add_spikes(center, col, length, y)
 		"V":
 			traps.add_drop(center, length)
+		"B":
+			tide.add_raft(center, length)
+		"m":
+			tide.add_medusa(center)
 
 
 func _make_single(ch: String, col: int, y: float) -> void:
@@ -358,6 +366,7 @@ func set_goal_hint(on: bool) -> void:
 
 func reset_traps() -> void:
 	traps.reset()
+	tide.reset()
 
 
 func _gear(pos: Vector3) -> void:

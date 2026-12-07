@@ -126,6 +126,7 @@ func _ready() -> void:
 		add_child(water)
 		water.setup(present, past, level.min_x, level.max_x)
 		player.water_levels = [present, past]
+		level.tide.levels = [present, past]
 	if directives.get("jefe", "") == "arbol" and not coop:
 		boss = AncestralTree.new()
 		add_child(boss)

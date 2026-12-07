@@ -214,10 +214,12 @@
 ### Mundo 2 · Puerto de las Mareas (en curso)
 - **Plan:** `docs/03-plan-niveles.md` §3b. Se abre al vencer al Árbol Ancestral.
 - **El agua** (`@agua <presente> <pasado>`): la física del nado está en `Player` (`water_levels`, `_swim`, aliento de 5 s con burbujas). `scripts/stage/water.gd` solo la dibuja: el agua de la época actual y la marca discontinua de la otra.
-  - Mantener ▲ sube y, en la superficie, sale de un salto (+2 sobre el agua). Abajo bucea; sin tocar nada se hunde despacio.
+  - Mantener ▲ sube y, en la superficie, sale de un salto corto (`SWIM_LEAP`: los pies llegan a 1,97 sobre el agua). Abajo bucea; sin tocar nada se hunde despacio.
+- **Barriles y medusas** (`scripts/stage/tide.gd`, lo crea `LevelBuilder` como las trampas): balsas `B` que flotan en la superficie de la época (o se apoyan en el suelo) y llevan a Lía; medusas `m`, peligro del Presente. Desde una balsa el salto llega a 3,37 sobre el agua.
 - **1 · La marea** (`w2_1_marea.txt`, 96×20): muelle y repisa, túnel inundado (seco en el Pasado) con pozo, y poza de pinchos con un muro hundido por el que se bucea. `tests/w2_1_test.gd` hace el recorrido completo con los 3 engranajes y el Eco, sin morir.
 - **Menú:** con 4 mundos, la campaña los pone en una fila.
-- **Por hacer:** stages 2 a 8 (siguiente: *Barriles a flote*).
+- **2 · Barriles a flote** (`w2_2_barriles.txt`, 78×17): barril y repisa alta, puente de balsas sobre medusas (en el Pasado cada balsa queda a otra altura) y ascensor de marea. `tests/w2_2_test.gd` hace el recorrido completo con los 3 engranajes y el Eco, sin morir.
+- **Por hacer:** stages 3 a 8 (siguiente: *El faro*, escalada).
 - **Para ajustar tras probar en el teléfono:** los huecos de una casilla del pasillo (hay que pararse en 0,5 de margen) quizá sean demasiado exigentes.
 - **El Eco perdido (`R`) ahora también funciona en los stages cenitales** (`topdown_stage.gd`).
 - **Test:** `tests/maze_test.gd` resuelve cada laberinto sobre el mapa con un modelo de energía conservador. Comprueba que se puede resolver, que exige el halo (y apagarlo junto a los muros del Pasado) y la distancia de las sombras, y además carga el stage y rescata el Eco.

@@ -55,6 +55,7 @@ const WORLDS := [
 	{"title": "Mundo 2 · Puerto de las Mareas", "requires": "res://levels/w1_jefe.txt",
 		"requires_title": "El Árbol Ancestral", "stages": [
 		{"title": "1 · La marea", "path": "res://levels/w2_1_marea.txt"},
+		{"title": "2 · Barriles a flote", "path": "res://levels/w2_2_barriles.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -77,6 +78,7 @@ const LEVELS := [
 	{"title": "Torre · El último engranaje", "path": "res://levels/t9_ultimo.txt"},
 	{"title": "Torre · Guardián: el Autómata", "path": "res://levels/g1_automata.txt"},
 	{"title": "Mundo 2 · La marea", "path": "res://levels/w2_1_marea.txt"},
+	{"title": "Mundo 2 · Barriles a flote", "path": "res://levels/w2_2_barriles.txt"},
 ]
 
 var level_path := ""

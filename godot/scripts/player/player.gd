@@ -31,6 +31,7 @@ const SWIM_SINK := 2.0       # sin tocar nada
 const SWIM_DIVE := 5.0       # manteniendo abajo
 const SWIM_DAMP := 30.0      # frenada vertical al entrar en el agua
 const BREATH := 5.0          # segundos con la cabeza bajo el agua
+const SWIM_LEAP := 2.8       # salto al salir del agua: los pies llegan a ~2 sobre la superficie
 
 const RADIUS := 0.35
 const HEIGHT := 1.5
@@ -209,8 +210,8 @@ func _swim(dir: float, delta: float) -> void:
 	var up := input_enabled and Input.is_action_pressed("jump")
 	var down := input_enabled and Input.is_action_pressed("move_down")
 	var center := global_position.y + HEIGHT * 0.5
-	if up and center > water_surface() - 0.3:
-		velocity.y = sqrt(2.0 * GRAVITY_UP * JUMP_HEIGHT)   # sale del agua de un salto
+	if up and center > water_surface() - 0.5:
+		velocity.y = sqrt(2.0 * GRAVITY_UP * SWIM_LEAP)   # sale del agua de un salto
 		_squash = Vector2(0.8, 1.2)
 		return
 	var target := SWIM_RISE if up else (-SWIM_DIVE if down else -SWIM_SINK)

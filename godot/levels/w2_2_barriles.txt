@@ -1,0 +1,26 @@
+@titulo Barriles a flote
+@agua 7 1
+; Mundo 2 · 2. Los barriles (B; varios seguidos = una balsa) flotan en la superficie del agua de
+; la época, o se apoyan en el suelo si el agua está más baja. Al cambiar de época suben o bajan y
+; te llevan encima. Las medusas (m) son del Presente y no dejan nadar: solo se cruza por encima.
+; Sala 1: desde el barril se salta más alto que saliendo del agua. Sala 2: puente de balsas; en el
+; Pasado cada una se queda a otra altura y abajo hay zarzas. Sala 3: subir a la balsa en el Pasado
+; (fondo seco, sin medusas) y cambiar al Presente: la marea te sube.
+; #  compartido   x zarzas PASADO   B barril   m medusa (PRESENTE)   o engranaje   R Eco   C checkpoint   G meta
+#                                                                            #
+#                                                                            #
+#                                                                            #
+#                                                                            #
+#                                                        o                   #
+#                                  o                                         #
+#                  C                                                  G      #
+#               #######                                    ###################
+#  S            #######                       C            ###################
+#######         #######                     ######         ###################
+#######         #######   mm  mmBBmm  mm  mm######m m m    ###################
+#######         #######         ##          ######         ###################
+#######         ####### BBmm  mm##mm  mm  mm######m m m    ###################
+#######         ####### ##      ##      BB  ######         ###################
+#######         ####### ##mm  mm##mm  mm##mm######m m m    ###################
+####### o    BB #######x##xxBB R##xxBBxx##xx######      BB ###################
+##############################################################################
