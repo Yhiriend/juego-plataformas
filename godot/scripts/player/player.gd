@@ -32,6 +32,10 @@ const SWIM_DIVE := 5.0       # manteniendo abajo
 const SWIM_DAMP := 30.0      # frenada vertical al entrar en el agua
 const BREATH := 5.0          # segundos con la cabeza bajo el agua
 const SWIM_LEAP := 2.8       # salto al salir del agua: los pies llegan a ~2 sobre la superficie
+const CURRENT_SPEED := 8.0   # corriente horizontal (más que nadar: no se nada en contra)
+const CURRENT_ACCEL := 40.0
+const CURRENT_RISE := 8.0    # surtidor
+const CURRENT_LIFT := 140.0
 
 const RADIUS := 0.35
 const HEIGHT := 1.5
@@ -57,6 +61,7 @@ var rewinding := false
 ## Altura de la superficie del agua en cada época (índice = TimeManager.Era); -INF = sin agua.
 var water_levels := [-INF, -INF]
 var water: Water   # la pone el stage si hay @agua
+var tide: Tide     # corrientes (Mundo 2); la pone el stage
 var breath := BREATH
 var _breath_label: Label3D
 
@@ -143,6 +148,8 @@ func _physics_process(delta: float) -> void:
 		_swim(dir, delta)
 	else:
 		_land_physics(on_floor, delta)
+	if tide != null:
+		_apply_current(dir, delta)
 
 	_handle_time_button(delta)
 
@@ -219,6 +226,17 @@ func _swim(dir: float, delta: float) -> void:
 		return
 	var target := SWIM_RISE if up else (-SWIM_DIVE if down else -SWIM_SINK)
 	velocity.y = move_toward(velocity.y, target, SWIM_DAMP * delta)
+
+
+## Corrientes: las horizontales arrastran en el agua; los surtidores suben dentro y fuera de ella.
+func _apply_current(dir: float, delta: float) -> void:
+	var c := tide.current_at(global_position + Vector3(0, HEIGHT * 0.5, 0), TimeManager.era)
+	if c == Vector2.ZERO:
+		return
+	if c.x != 0.0 and in_water():
+		velocity.x = move_toward(velocity.x, dir * SWIM_SPEED + c.x * CURRENT_SPEED, CURRENT_ACCEL * delta)
+	if c.y > 0.0:
+		velocity.y = move_toward(velocity.y, CURRENT_RISE, CURRENT_LIFT * delta)
 
 
 func _update_breath(delta: float) -> void:

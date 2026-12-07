@@ -6,6 +6,11 @@ extends Node3D
 ##      cambiar de época y lleva encima a Lía: un ascensor de marea.
 ##   m  medusa: peligro del Presente que flota en el agua (varias seguidas = una, en su centro).
 ##      En el Pasado no está. No deja nadar entre balsas: solo se cruza por encima.
+##   > <  corriente del PRESENTE (empuja a la derecha / izquierda en el agua; más que nadar)
+##   ) (  corriente del PASADO
+##   A    surtidor del PRESENTE: empuja hacia arriba, dentro y fuera del agua
+##   U    surtidor del PASADO
+##   Cada corriente solo existe en su época: cambiar de época es la forma de salir de una.
 
 const RAFT_SPEED := 6.0
 const FLOAT_DRAFT := 0.2        # el centro de la balsa queda bajo la superficie (asoma 0,3)
@@ -15,6 +20,11 @@ const MEDUSA_PERIOD := 2.4
 const WOOD := Color(0.55, 0.36, 0.2)
 const HOOP := Color(0.3, 0.3, 0.32)
 const JELLY := Color(1.0, 0.45, 0.75, 0.7)
+const CURRENT_COLORS := [Color(0.55, 0.85, 1.0), Color(1.0, 0.72, 0.35)]   # índice = época
+
+var _currents := {}             # Vector2i(col, fila) -> {dir: Vector2, era}
+var _arrows: Array = []         # {node, base, dir, era, phase}
+var _strips: Array = []         # {mesh, era}
 
 var level: LevelBuilder
 var levels := [-INF, -INF]      # superficie del agua por época (la pone el stage)
@@ -34,7 +44,48 @@ func _ready() -> void:
 
 
 func has_any() -> bool:
-	return not (_rafts.is_empty() and _medusas.is_empty())
+	return not (_rafts.is_empty() and _medusas.is_empty() and _currents.is_empty())
+
+
+# --- Corrientes -----------------------------------------------------------------
+
+func add_current(center: Vector3, length: int, dir: Vector2, era: int) -> void:
+	var col0 := roundi(center.x - length * 0.5 + 0.5)
+	var row := roundi(center.y)
+	var color: Color = CURRENT_COLORS[era]
+	var strip := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(length, 1.0, 0.05)
+	strip.mesh = bm
+	strip.position = Vector3(center.x, center.y, -0.7)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(color, 0.18)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	strip.material_override = sm
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(strip)
+	_strips.append({"mesh": strip, "mat": sm, "era": era})
+	for i in length:
+		var c := Vector2i(col0 + i, row)
+		_currents[c] = {"dir": dir, "era": era}
+		var l := Label3D.new()
+		l.text = "^" if dir.y > 0.0 else (">" if dir.x > 0.0 else "<")
+		l.font_size = 140
+		l.pixel_size = 0.006
+		l.outline_size = 8
+		l.modulate = color
+		l.position = Vector3(c.x, c.y, 0.6)
+		add_child(l)
+		_arrows.append({"node": l, "base": Vector3(c.x, c.y, 0.6), "dir": dir, "era": era, "phase": randf()})
+
+
+## Empuje de la corriente en el punto `p` para la época `era` (Vector2.ZERO si no hay).
+func current_at(p: Vector3, era: int) -> Vector2:
+	var c: Dictionary = _currents.get(Vector2i(roundi(p.x), roundi(p.y)), {})
+	if c.is_empty() or c["era"] != era:
+		return Vector2.ZERO
+	return c["dir"]
 
 
 # --- Barriles ------------------------------------------------------------------
@@ -126,6 +177,12 @@ func _physics_process(delta: float) -> void:
 			r["snap"] = false
 		else:
 			body.position.y = move_toward(body.position.y, target, RAFT_SPEED * delta)
+	if not _arrows.is_empty():
+		for a in _arrows:
+			var k: float = fmod(_t * 1.6 + float(a["phase"]), 1.0)
+			var d: Vector2 = a["dir"]
+			var n: Label3D = a["node"]
+			n.position = (a["base"] as Vector3) + Vector3(d.x, d.y, 0) * (k - 0.5) * 0.8
 	var bob := sin(_t * TAU / MEDUSA_PERIOD) * MEDUSA_BOB
 	for m in _medusas:
 		(m["node"] as Node3D).position.y = float(m["base"]) + bob
@@ -182,6 +239,14 @@ func _apply_era() -> void:
 	var present := TimeManager.era == TimeManager.Era.PRESENT
 	for m in _medusas:
 		(m["node"] as Node3D).visible = present
+	# Corrientes: las de la otra época se ven apenas (fantasma)
+	for a in _arrows:
+		var on: bool = a["era"] == TimeManager.era
+		var l: Label3D = a["node"]
+		l.modulate.a = 0.9 if on else 0.12
+		l.outline_modulate.a = 1.0 if on else 0.0
+	for s in _strips:
+		(s["mat"] as StandardMaterial3D).albedo_color.a = 0.18 if s["era"] == TimeManager.era else 0.04
 
 
 func _mat(c: Color) -> StandardMaterial3D:

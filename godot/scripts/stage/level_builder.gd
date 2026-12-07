@@ -27,7 +27,7 @@ const CHANNEL_COLORS := [Color(0.95, 0.45, 0.35), Color(0.5, 0.85, 0.45), Color(
 const DOOR_CLOSE_DELAY := 0.25
 
 const DEPTH := 2.0
-const MERGEABLE := "#pngt^xzauiyf!VBm"
+const MERGEABLE := "#pngt^xzauiyf!VBm><)(AU"
 const LEVER_CHARS := "jkl"     # palanca del canal q w e (se queda puesta)
 const ELEVATOR_CHARS := "uiy"  # ascensor del canal q w e
 const ELEVATOR_SPEED := 3.0
@@ -202,6 +202,14 @@ func _make_run(ch: String, col: int, length: int, y: float) -> void:
 			tide.add_raft(center, length)
 		"m":
 			tide.add_medusa(center)
+		">", "<":
+			tide.add_current(center, length, Vector2(1 if ch == ">" else -1, 0), TimeManager.Era.PRESENT)
+		")", "(":
+			tide.add_current(center, length, Vector2(1 if ch == ")" else -1, 0), TimeManager.Era.PAST)
+		"A":
+			tide.add_current(center, length, Vector2(0, 1), TimeManager.Era.PRESENT)
+		"U":
+			tide.add_current(center, length, Vector2(0, 1), TimeManager.Era.PAST)
 
 
 func _make_single(ch: String, col: int, y: float) -> void:
