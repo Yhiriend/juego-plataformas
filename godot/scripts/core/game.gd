@@ -63,6 +63,11 @@ const WORLDS := [
 		{"title": "7 · ¡El tsunami!", "path": "res://levels/w2_7_tsunami.txt"},
 		{"title": "Jefe · El Leviatán", "path": "res://levels/w2_jefe.txt"},
 	]},
+	# Mundo 3: los ecos (docs/03-plan-niveles.md, §3c). Se abre al vencer al jefe 2.
+	{"title": "Mundo 3 · Fábrica de Relojes", "requires": "res://levels/w2_jefe.txt",
+		"requires_title": "El Leviatán", "stages": [
+		{"title": "1 · El primer eco", "path": "res://levels/w3_1_eco.txt"},
+	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
 const TALLER_LEVEL := "res://levels/taller.txt"
@@ -91,6 +96,7 @@ const LEVELS := [
 	{"title": "Mundo 2 · Corrientes", "path": "res://levels/w2_6_corrientes.txt"},
 	{"title": "Mundo 2 · ¡El tsunami!", "path": "res://levels/w2_7_tsunami.txt"},
 	{"title": "Mundo 2 · Jefe: el Leviatán", "path": "res://levels/w2_jefe.txt"},
+	{"title": "Mundo 3 · El primer eco", "path": "res://levels/w3_1_eco.txt"},
 ]
 
 var level_path := ""

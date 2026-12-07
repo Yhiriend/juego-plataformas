@@ -89,6 +89,27 @@ Pasado: una aldea de pescadores con el agua baja. Presente: la ciudad sumergida,
 | 7 | **¡El tsunami!** | Persecución (`@persecucion 5.5 ola`) | La ola (5,5) persigue a Lía: corriendo (7) se le saca ventaja, nadando (4,5) se pierde, y en el Presente los muelles están inundados. Así que se corre en el Pasado y se nada en el Presente solo donde hace falta, con corrientes y surtidores que van más rápido que la ola. 1) Muelle y canal con zarzas del Pasado: cruzarlo con la corriente del Presente. 2) Peligros del Presente en el muelle (correr en el Pasado), un muro del Pasado (nadar un tramo en el Presente) y el surtidor del Presente al espigón. 3) Dársena: corriente del Presente sobre zarzas del Pasado; engranaje en la zambullida y Eco en el fondo. 4) Último muelle con peligros del Presente. El test lo hace todo con 4,8 casillas de ventaja mínima. | 4 | ✅ Hecho (`w2_7_tsunami.txt`, test `tests/w2_7_test.gd`) |
 | 8 | **El Leviatán** (jefe) | — (`@jefe leviatan`) | Cuatro agallas (`K`) acorazadas mientras están bajo el agua de la época; se rompen al tocarlas al aire. Dos están entre las dos aguas: nadar hasta ellas en el Presente y cambiar al Pasado (el agua baja y quedan al aire; una, rodeada de medusas, se alcanza desde arriba). Las otras dos, por encima del agua del Presente: saltando desde el agua y desde una balsa. Ataca con coletazos desde el fondo donde está Lía (remolino de aviso, en las dos épocas), cada vez más seguidos. | 5 | ✅ Hecho (`w2_jefe.txt`, test `tests/w2_jefe_test.gd`) |
 
+## 3c. Mundo 3 · Fábrica de Relojes
+
+Una fábrica de relojes: engranajes, prensas y cintas. Objetivo del mundo: que el jugador use **sus ecos** (`@ecos`) como una segunda Lía. Se abre al vencer al Leviatán.
+
+**Reglas del eco:**
+- **Grabar:** mantener ⌛ (más de 0,28 s) graba hasta **5 s**; al soltar, el eco repite lo grabado en bucle (aparece en el punto de partida, 0,35 s quieto; al acabar, 0,7 s y vuelve a empezar). Solo hay un eco: grabar otro sustituye al anterior.
+- **Botones:** el eco pisa los botones compartidos (`q w e`) y solo los de **la época en que se grabó** (`1 2 3` del Pasado, `4 5 6` del Presente). Las puertas se cierran 0,25 s después de soltar el botón.
+- **Plataforma:** el eco es sólido; Lía puede ponerse de pie en su cabeza (1,5 sobre el suelo).
+- **Diseño:** una puerta debe estar a más de ~3 casillas del botón, para que sola no se llegue a tiempo. Grabarse quieta junto a algo y apartarse al final (si el eco empieza donde está Lía, la empuja).
+
+| # | Stage | Mecánica nueva | Qué aprende el jugador | Reto | Estado |
+|---|---|---|---|---|---|
+| 1 | **El primer eco** | Grabar un eco | 1) Un botón y una puerta lejos: sola no se llega; grabarse pisando el botón y cruzar mientras el eco lo pisa. 2) El botón aún más lejos y engranajes en dos plataformas: grabarse más rato. 3) Un botón del Pasado y zarzas del Pasado: grabarse en el Pasado y cruzar en el Presente (un eco del Presente no sirve). Eco: sobre un pilar, subiéndose a la cabeza del propio eco. | 1 | ✅ Hecho (`w3_1_eco.txt`, test `tests/w3_1_test.gd`) |
+| 2 | **Subirse al eco** | Eco como plataforma | Escalones que solo se alcanzan desde la cabeza del eco; un eco que salta lleva a Lía más alto. | 2 | Por hacer |
+| 3 | **El eco del Pasado** | Grabar en una época, aprovecharlo en la otra | El eco sigue su camino grabado aunque Lía cambie de época: lo que en una época era suelo, en la otra es un hueco. | 2 | Por hacer |
+| 4 | **La torre de engranajes** (escalada) | Escalada con eco | Subir encadenando ecos-plataforma y botones que mueven ascensores. | 3 | Por hacer |
+| 5 | **La sala de máquinas** (cenital) | — | Laberinto cenital: un eco sostiene una reja abierta. | 3 | Por hacer |
+| 6 | **Las prensas** | Prensas con ritmo | Prensas que bajan a compás; el eco las mantiene arriba pisando su botón. | 4 | Por hacer |
+| 7 | **¡La cadena de montaje!** | Persecución | Persecución por cintas; los ecos abren el paso sin parar. | 4 | Por hacer |
+| 8 | **El Maestro Relojero** (jefe) | — | Copia los ecos de Lía. | 5 | Por hacer |
+
 ---
 
 ## 4. Mundo bonus · Ruinas del Bromista (trampas)
@@ -204,7 +225,7 @@ Para que la vista cenital no quede solo en la Torre, **cada mundo de la campaña
 | Mundo | Regla nueva (GDD) | Cómo se enseña |
 |---|---|---|
 | 2 · Puerto de las Mareas | Nivel del agua según la época | Ver §3b. |
-| 3 · Fábrica de Relojes | Ecos (grabar a la Lía del Pasado) | Stage 1: un botón que hay que mantener pisado mientras pasas por la puerta. |
+| 3 · Fábrica de Relojes | Ecos (grabar a la Lía del Pasado) | Ver §3c. |
 | 4 · Desierto de Arena Lenta | Objetos fuera del tiempo (dorados) | Un objeto dorado que se queda igual en las dos épocas sirve de ancla. |
 | 5 · Ciudad Flotante | Enemigos en las dos épocas | Primero un enemigo lento en un pasillo ancho; después en espacios estrechos. |
 | 6 · El Fin del Tiempo | Cambios de época automáticos | Ritmo visible (un péndulo) antes de cada cambio. |

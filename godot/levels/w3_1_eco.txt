@@ -1,0 +1,22 @@
+@titulo El primer eco: mantén ⌛ para grabarte
+@ecos
+; Mundo 3 · 1. Mantener ⌛ graba unos 5 s; al soltarlo, tu eco repite lo grabado en bucle. El eco
+; pisa botones (solo los de la época en que se grabó) y sirve de plataforma.
+; Sala 1: el botón abre la puerta solo mientras alguien lo pisa: grábate pisándolo y cruza.
+; Sala 2: el botón está lejos; para los engranajes, el eco tiene que aguantar más.
+; Sala 3: el botón es del Pasado y hay zarzas del Pasado: grábalo en el Pasado y cruza en el Presente.
+;         El Eco perdido está sobre un pilar: súbete a la cabeza de tu eco.
+; #  compartido   q w  botón   3 botón del PASADO   Q W E puerta   x zarzas PASADO
+; S inicio   C checkpoint   G meta   o engranaje   R Eco perdido
+############################################################
+#          Q                  W                   E        #
+#          Q                  W                   E        #
+#          Q                  W                   E        #
+#          Q                  W                   E        #
+#          Q             o    W                   E        #
+#          Q                  W    R              E        #
+#          Q            ##    W    ##       o     E        #
+#          Q         o        W    ##             E        #
+#          Q        ###       W    ##             E        #
+# S    q   Q C w              W C  ##  3  xxxxxx  E     G  #
+############################################################

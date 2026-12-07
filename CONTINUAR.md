@@ -226,7 +226,12 @@
 - **6 · Corrientes** (`w2_6_corrientes.txt`, 98×16, `@agua 7 5`): casillas nuevas de corriente `> <` (Presente) y `) (` (Pasado), y surtidores `A` (Presente) y `U` (Pasado), en `tide.gd` (`add_current`, `current_at`) y `Player._apply_current`. Corriente a 8 contra nado a 4,5; los surtidores suben a 8 también fuera del agua. `tests/w2_6_test.gd`: salidas falsas y recorrido con 3 engranajes y Eco sin morir.
 - **7 · ¡El tsunami!** (`w2_7_tsunami.txt`, 118×16, `@agua 7 1`): `@persecucion <vel> ola` reutiliza `ChaseWall` con aspecto de ola (azul translúcido y espuma). Ola a 5,5: correr (7) gana, nadar (4,5) pierde; las corrientes (12,5) y surtidores del Presente compensan. `tests/w2_7_test.gd` mide la ventaja mínima sobre la ola (4,8 con todo recogido).
 - **Jefe · El Leviatán** (`w2_jefe.txt`, 48×18, `@agua 9 2`): `scripts/enemies/leviathan.gd`. Agallas `K` acorazadas bajo el agua de la época (se mira cada frame, así que cambiar de época pegada a una la rompe); `F` es la cabeza. Coletazos con aviso en las dos épocas (`attacks = false` para tests). `tests/w2_jefe_test.gd`: reglas, el coletazo mata y combate completo sin ataques; con ataques, el recorrido del test (que no esquiva) muere 1 vez.
-- **Mundo 2 completo.** Por hacer: la Torre del Reloj piso 2 o el Mundo 3 (ver `docs/03-plan-niveles.md`).
+- **Mundo 2 completo.**
+
+### Mundo 3 · Fábrica de Relojes (en curso)
+- **Plan:** `docs/03-plan-niveles.md` §3c. Se abre al vencer al Leviatán. Usa el eco que ya existía (`@ecos`, `scripts/player/echo.gd`).
+- **1 · El primer eco** (`w3_1_eco.txt`, 60×12): tres salas con puerta lejos del botón (sola no se llega), la segunda con engranajes en plataformas (grabar más rato) y la tercera con botón del Pasado y zarzas del Pasado (grabar en el Pasado, cruzar en el Presente). El Eco perdido está sobre un pilar: se sube a la cabeza del propio eco. `tests/w3_1_test.gd` graba con el botón ⌛ de verdad (mantener y soltar): salidas falsas y recorrido completo con 3 engranajes y Eco sin morir.
+- Ojo al grabar: el eco aparece donde empezó la grabación; si Lía sigue ahí, la empuja. Grabarse quieta y apartarse al final.
 - **Para ajustar tras probar en el teléfono:** los huecos de una casilla del pasillo (hay que pararse en 0,5 de margen) quizá sean demasiado exigentes.
 - **El Eco perdido (`R`) ahora también funciona en los stages cenitales** (`topdown_stage.gd`).
 - **Test:** `tests/maze_test.gd` resuelve cada laberinto sobre el mapa con un modelo de energía conservador. Comprueba que se puede resolver, que exige el halo (y apagarlo junto a los muros del Pasado) y la distancia de las sombras, y además carga el stage y rescata el Eco.
