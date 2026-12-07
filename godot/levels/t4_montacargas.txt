@@ -1,0 +1,67 @@
+@titulo El montacargas sin red
+@ascensor_q 14
+@ascensor_w 16
+@ascensor_e 14
+@palanca_w pasado
+@palanca_e presente
+@palancas_reinician
+@vidas 5
+; Torre · T4. Escalada de 3 tramos sobre un foso de pinchos. En los huecos de los ascensores cuelgan
+; zarzas de una época (x Pasado, z Presente): hay que cambiar de época sobre el ascensor en marcha, y en
+; las filas mixtas además colocarse bien encima.
+; 1) j palanca -> ascensor u (q). 2) k palanca SOLO DEL PASADO en lo alto de un pilar al que se sube por un
+;    escalón del Presente n -> ascensor i (w); al bajar del pilar hay que cruzar la zarza x cayendo.
+; 3) l palanca SOLO DEL PRESENTE en una isla tras un puente del Pasado p -> ascensor y (e).
+; Engranajes: saltando desde el ascensor en marcha. Eco: repisa del Pasado sobre el hueco 2.
+#                              #
+#                              #
+#                              #
+#                              #
+#                              #
+#                      G       #
+#                    #######   #
+#                              #
+#                              #
+#                              #
+#                           zzx#
+#                       o      #
+#                      ###     #
+#                              #
+#                           xxx#
+#                              #
+#                              #
+#           R               zzz#
+#          pppp                #
+#                   C      l   #
+#                  ###ppp###yyy#
+#               zxx            #
+#                              #
+#                              #
+#                              #
+#          o    zzz            #
+#         ####                 #
+#                              #
+#                              #
+#               xzx            #
+#                              #
+#             k                #
+#             ##               #
+#             ##xxx            #
+#           nn##               #
+#          C  ##               #
+#         ######iii            #
+#                              #
+#      xxx                     #
+# o                            #
+#####                          #
+#                              #
+#      zzz                     #
+#                              #
+#                              #
+#                              #
+#      xxx                     #
+#                              #
+#                              #
+# S  j                         #
+#######uuu^^^^^^^^^^^^^^^^^^^^^#
+################################

@@ -1,0 +1,32 @@
+@titulo El péndulo de espinas
+; Torre del Reloj · piso 1 · T1 (reto 4). Plan: docs/03-plan-niveles.md §5.4.
+; Combina: cambiar de época en el aire + peligros de una sola época. Sin pistas.
+; Sala 1 · espinas colgantes: una columna de espinas en cada foso. Hay que cruzarla en la época
+;   en que no existe y, en los saltos C y E, volver a cambiar antes de aterrizar (doble cambio).
+; Sala 2 · el pasillo de lectura: túnel de techo bajo (no se puede saltar) con espinas de las dos
+;   épocas en el suelo; se cambia de época en los huecos (los dos últimos, de una sola casilla).
+;   Agujero en el techo -> cámara con un engranaje y el Eco perdido.
+; Sala 3 · la subida del péndulo: las espinas son de la época de la repisa a la que vas, así que
+;   hay que cambiar TARDE, ya pasada la columna. El último salto, a la meta (suelo compartido),
+;   cruza espinas del Pasado: hay que pasar al Presente en el aire.
+; #  compartido   p  PASADO   n  PRESENTE   ^ pinchos   x espinas del PASADO   z espinas del PRESENTE
+; S inicio   C checkpoint   G meta   o engranaje   R Eco perdido
+#                                                     ###########################                               #
+#                                                     ###########################                               #
+#                                                     ###########################                               #
+#                                                     ###########################                               #
+#                                                     ###########################                               #
+#                                                     ###########################                      x        #
+#                                                     ###########################                      x o      #
+#                                                     ###########################                x     x        #
+#                                                     ###########################                x     x     G  #
+#                                                     ###########################           z    x     x#########
+#                                                     ###########################           z    x     x#########
+#                                                     ##########      ###########      x    z    x ppp          #
+#             x      x      x      z      z           ##########      ###########      x    z    x              #
+#             x      x      x      zo     z           ##########  o R ###########      x    z nnn               #
+#             x      x      x      z      z           ##########  ###############      x    z                   #
+#             x      x      x      z      z                                            x ppp                    #
+# S           x      x      x      z      z       C     xxx  zzz  xxxx zz xx zzz   C   x                        #
+#######  pppp   ####   pppp   pppp   nnnn   nnnn#######################################                         #
+#######^^^^^^^^^####^^^^^^^^^^^^^^^^^^^^^^^^^^^^#######################################^^^^^^^^^^^^^^^^^^^^^^^^^#

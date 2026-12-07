@@ -1,0 +1,24 @@
+@modo topdown
+@titulo Laberinto · Las rejas
+; Torre del Reloj · piso 1 · stage 2 (laberinto cenital, reto 4).
+; Idea: a oscuras no se ve el camino; las rejas del Presente se abren con la luz, que gasta energía.
+; La meta está tras las rejas. El atajo de rejas (fila de abajo) cuesta energía; el camino largo, tiempo y sombras.
+; #  muro   p  muro del PASADO (sólido dentro del halo)   n  rejas del PRESENTE (se abren con el halo)
+; _  vacío  =  puente del PASADO (solo dentro del halo)   L farol   E sombra   S inicio   G meta   o engranaje   R Eco perdido
+###############################
+#S#         #o#               #
+# ### ##### # # ##### ####### #
+#L#   #     #   #   #     #o  #
+# # ### ##### ### # ##### #####
+# #   #         E # #     #   #
+# ### ############# # # ### # #
+#     #  n R#       #       # #
+###n### # ### ######### ### # #
+#       #     #     L #       #
+# ### # ########### # ### # # #
+#   # # #   #       #   #o# # #
+# # ### # # # ######### ### # #
+# #   #   #   # E       #   # #
+# ### ######### ######### ###n#
+#       E  nnnnnnnn       n  G#
+###############################

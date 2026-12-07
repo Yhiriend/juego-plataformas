@@ -1,7 +1,7 @@
 # Continuar el proyecto desde otra PC
 
 **La Aprendiz del Relojero**: plataformas 2.5D para Android hecho en Godot 4.
-Última actualización: 2026-12-06.
+Última actualización: 2026-12-07.
 
 ## 1. Estado actual
 
@@ -175,6 +175,69 @@
 - Personajes: Lía `character-oopi` (lateral y cenital), eco `character-oozi`, compañera de red `character-ooli`, Ecos perdidos `character-oobi` translúcido.
 - Decoración (hierba, flores, rocas, árboles) elegida por hash de la casilla: siempre igual, sin colisión.
 
+### Torre del Reloj · mundo de retos (2026-12-07)
+- **Plan completo:** `docs/03-plan-niveles.md` §5. Un piso por mundo, con 10 stages: 6 laterales, 3 laberintos cenitales (stages 2, 5 y 8) y un Guardián. Sin mecánicas nuevas; reto 4–5.
+- **Se abre** al vencer al Árbol Ancestral (`Game.WORLDS`). Para probarla sin progreso, los 3 laberintos también están en *Prototipos*.
+- **Hecho:** los 3 laberintos del Piso 1:
+  - `t2_lab_rejas`: rejas del Presente, energía y oscuridad;
+  - `t5_lab_puentes`: muros del Pasado a oscuras y puentes con luz sobre un abismo, con la meta en un islote;
+  - `t8_lab_corazon`: el examen cenital, con un puente de 17 casillas que sale del último farol.
+- **T1 · El péndulo de espinas** (`t1_pendulo.txt`), con 3 salas: espinas colgantes (dobles cambios de época en un salto), el pasillo de lectura (un túnel con huecos de una casilla y una cámara secreta con el Eco) y la subida (cambiar tarde).
+  - `tests/t1_test.gd` lo recorre entero con saltos reales y comprueba que sin cambiar de época se muere.
+- **T3 · La raíz equivocada** (`t3_raiz.txt`, 101×16). El diseño original no era viable porque el tronco no tiene colisión y nunca bloquea una caja, así que se rediseñó con una mecánica nueva: **arrancar brotes**. En el Pasado, sobre una semilla plantada, se pulsa abajo ("▼ arrancar") y el árbol desaparece del Presente (`LevelBuilder.uproot`, señal `seed_uprooted`).
+  - Solo funciona en solitario, no en coop ni en el jefe (`level.allow_uproot` en `stage.gd`). Para no volver a plantarla al mantener abajo, se marca `wait_release`.
+  - Tiene 3 salas: la escalera de copas hasta la caja, el orden "caja antes que árbol" en la rendija de espinas, y "la raíz equivocada" (arrancar B para abrir el túnel).
+  - `tests/t3_test.gd` recorre el nivel entero, recoge los engranajes y el Eco y comprueba las salidas falsas.
+- **T4 · El montacargas sin red** (`t4_montacargas.txt`, 32×52): escalada de 3 tramos sobre un foso de pinchos. Hay zarzas de una época en los huecos de los ascensores, así que se cambia de época (y de lado en las filas mixtas) sobre el ascensor en marcha.
+  - Palancas nuevas de **una sola época**: `@palanca_q|w|e pasado|presente`. En la otra época se ven como un fantasma, con la pista "⌛ solo en el …".
+  - `@palancas_reinician` (solo en solitario): al morir, palancas abajo y ascensores en su sitio (`LevelBuilder.reset_levers`; el ascensor se coloca en el siguiente paso de física por `sync_to_physics`). Tiene 5 vidas.
+  - `tests/t4_test.gd` recorre los 3 tramos con cambios de época reales, recoge los 3 engranajes y el Eco, y comprueba las salidas falsas.
+- **T6 · Pesos y contrapesos** (`t6_pesos.txt`, 72×16): tres salas de cajas.
+  - Sala 1: trampilla `E` que deja caer una caja a un botón de abajo.
+  - Sala 2: una pila de dos cajas en una ranura con zarza del Presente abajo y del Pasado arriba.
+  - Sala 3: dejar caer la caja, cruzar un puente del Pasado y pararla sobre el botón antes del foso.
+  - No necesitó cambios en el motor. Los canales q y w quedan ocupados por las cajas de la sala 1, así que la sala 3 usa `e` (también abre la trampilla, que ya no importa).
+  - Ojo: dos cajas empujadas una contra la otra no se pueden separar. Si pasa, hay que reiniciar el stage (botón ↻).
+  - `tests/t6_test.gd` hace el recorrido completo y comprueba las salidas falsas.
+- **T7 · La carcoma sube** (`t7_carcoma.txt`, 26×42): persecución vertical.
+  - `ChaseWall` admite `@persecucion <velocidad> arriba` (`setup_vertical`): una losa sube desde abajo y te atrapa si los pies quedan por debajo de su borde. `reset_to` y `pull_back` reciben ahora un `Vector3`.
+  - Tramos: escalada de épocas, palanca al pasar más ascensor con zarzas, y plataformas con zarzas encima.
+  - `tests/t7_test.gd` hace el recorrido completo y una pasada "humana" con 0,5 s de duda por salto. Las dos llegan sin morir.
+  - **Ajuste tras probar:** la velocidad (1,7). El jugador automático tarda 16 s y la pasada lenta 20 s; si se hace imposible en la primera partida, bajarla a 1,5.
+- **G1 · Guardián: el Autómata del Péndulo** (`g1_automata.txt`, 55×17, `@jefe pendulo`): el piso 1 de la Torre queda completo.
+  - `scripts/enemies/pendulum_automaton.gd`: péndulo con pivote fuera de pantalla (`@pendulo x y largo amplitud`). El brazo y la bola son peligro del Presente; en el Pasado se ven en fantasma. Los frenos son los botones `4 5 6` y solo cuentan con una caja encima, que queda fijada (`LevelBuilder.lock_crate`). Cada freno acorta el vaivén (6 → 5 → 4,5 s).
+  - El HUD admite un contador propio (`hud.counter_text`, aquí "Frenos 1/3") y oculta los engranajes si el stage no tiene.
+  - `tests/g1_test.gd` hace el recorrido completo esperando cada hueco entre pasadas y comprueba las salidas falsas. Huecos libres por escalada: de 2,5 a 3,3 s en la izquierda y de 1,8 a 2,5 s en los tramos del centro, según los frenos puestos.
+  - **Para ajustar tras probar:** si la escalada de la izquierda hecha la última (4 saltos en 2,5 s) es demasiado justa, subir los periodos en `PERIODS`.
+- **Por hacer:** el piso 2 de la Torre (se abre con el Mundo 2).
+- **Para ajustar tras probar en el teléfono:** los huecos de una casilla del pasillo (hay que pararse en 0,5 de margen) quizá sean demasiado exigentes.
+- **El Eco perdido (`R`) ahora también funciona en los stages cenitales** (`topdown_stage.gd`).
+- **Test:** `tests/maze_test.gd` resuelve cada laberinto sobre el mapa con un modelo de energía conservador. Comprueba que se puede resolver, que exige el halo (y apagarlo junto a los muros del Pasado) y la distancia de las sombras, y además carga el stage y rescata el Eco.
+
+### Interfaz con estilo de consola
+- `scripts/ui/ui_theme.gd` (`UITheme`) y `scripts/ui/sci_box.gd` (`SciBox`, una StyleBox dibujada con polígonos): paneles con marco metálico y esquinas cortadas, pantalla azul con líneas de escaneo, borde cian y pestañas naranjas. Hay botones azules, naranjas (`AccentButton`) y verdes (`ShareButton`).
+- Se aplica al menú, al lobby, al HUD (estadísticas, barra de energía, ventanas y resultados) y a los controles táctiles.
+
+- **Menús sin scroll:** todo cabe en 720 de alto lógico.
+  - Principal: 3 tarjetas (Campaña, Taller, Cooperativo) y una fila con Prototipos y WhatsApp.
+  - Subvista **Campaña**: un mundo por tarjeta, con su progreso.
+  - **Mundo:** los stages en cuadrícula de 5 columnas (número, nombre, engranajes, Eco y mejor tiempo).
+  - Prototipos y la lista de stages del cooperativo: en 2 columnas.
+  - Esc o el botón atrás vuelve un nivel.
+
+### Compartir por WhatsApp
+- Menú principal → **Compartir el juego por WhatsApp** (solo en Android). Envía el APK instalado. Está en `scripts/core/share.gd`, sin plugins:
+  1. Lee el APK con `java.nio`, porque el `FileAccess` de Godot no puede abrir `/data/app`.
+  2. Lo copia a `user://`.
+  3. Pide la URI al `FileProvider` que ya trae Godot (`<paquete>.fileprovider`).
+  4. Abre WhatsApp, luego WhatsApp Business o, si no hay ninguno, el selector de Android.
+- **Probado en el POCO:** abre "Enviar a…" de WhatsApp con el APK adjunto.
+- **Probarlo desde la PC** (MIUI bloquea los toques simulados):
+  ```bash
+  adb shell run-as com.yirien.aprendizrelojero touch files/probar_compartir
+  ```
+  Después abre el juego: el menú lanza el envío solo.
+
 ### Pendiente de recibir del usuario (tras probar la última versión)
 - **Mundo 1:** ¿la dificultad y la duración de cada stage se sienten bien? ¿Se entiende qué hacer en cada uno sin explicación? ¿La velocidad de la carcoma (4.0) es justa?
 - **Coop:** queda probarlo entre 2 teléfonos de verdad. Ya se probó entre la PC y el POCO, y funcionó.
@@ -296,6 +359,8 @@ Ver `godot/README.md`. Lo principal:
 
 ## 6. Siguiente paso
 - Probar el Mundo 1 en el teléfono y ajustar la dificultad.
+- Probar los laberintos de la Torre en el teléfono (¿la energía y la oscuridad se sienten justas?).
+- Hacer los stages laterales del Piso 1 de la Torre (plan en `docs/03-plan-niveles.md` §5.4).
 - Después:
   - música y sonido;
   - Mundo 2 (Puerto de las Mareas) según `docs/03-plan-niveles.md`.

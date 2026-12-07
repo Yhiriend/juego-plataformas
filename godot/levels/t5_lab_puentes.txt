@@ -1,0 +1,26 @@
+@modo topdown
+@titulo Laberinto · Puentes en la oscuridad
+; Torre del Reloj · piso 1 · stage 5 (laberinto cenital, reto 4).
+; Idea: alternar. Los muros del Pasado se cruzan a oscuras (con sombras cerca) y los puentes
+; sobre el abismo solo existen con luz. La meta está en un islote: el puente largo sale junto a un farol.
+; #  muro   p  muro del PASADO (sólido dentro del halo)   n  rejas del PRESENTE (se abren con el halo)
+; _  vacío  =  puente del PASADO (solo dentro del halo)   L farol   E sombra   S inicio   G meta   o engranaje   R Eco perdido
+###################################
+# #           ___o___     #     #o#
+# ### # ######___=___#### ### # # #
+#     # #     =======   #     # # #
+####### # # # _______## # # ### # #
+#     p E # # _______   #   # # # #
+# ### ##### ##_______## # # # # # #
+#   #     #   _______ #   E   #   #
+### # # ######__   __ ##### ##### #
+#   # # # R   __ G __     #       #
+# ### ### # # __   __ ### ####### #
+#     p E #   __=____   #         #
+##### # ######__=____ ##### ##### #
+#S    #     o __=____ #     # #   #
+# ########### __=____## ##### # # #
+# #L    #   # __=____ #    E  #   #
+# # # ### # ##__=____ ### # # ### #
+#   #     #   __=====  L  #       #
+###################################

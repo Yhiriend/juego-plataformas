@@ -1,0 +1,28 @@
+@titulo Guardián: el Autómata del Péndulo
+@jefe pendulo
+@pendulo 27 60.5 56 25
+@vidas 5
+; Guardián del piso 1 de la Torre. En el Presente el péndulo barre el escenario (bola y brazo);
+; en el Pasado el autómata está en construcción y no ataca. Frenos: una caja sobre cada botón
+; del Presente 4 5 6 (tu peso no basta). Cada freno acelera el péndulo.
+; Freno 1: copas sobre zarzas del Pasado. Freno 2: copa, andamio del Pasado y copa.
+; Freno 3: columna que alterna épocas en el centro, por donde cruza el brazo.
+; #  compartido   p  PASADO   a copa (árbol de la semilla s, PRESENTE)   x zarzas PASADO
+; b caja   4 5 6 botón del PRESENTE   S inicio
+#                                                     #
+#                                                     #
+#                    b                                #
+#                  #####                              #
+#                                                     #
+#                       aaa                           #
+#      b          6                            b      #
+#     ####       ###         ppp             ####     #
+#                                                     #
+#          aa           ppp               aa          #
+#                                                     #
+#             aa           ppp         pp             #
+#                                                     #
+#                aa     aaa         aa                #
+#                    s      s    s                    #
+#    4      xxxxxxx ##      ## S ## xxxxxxx      5    #
+#######################################################

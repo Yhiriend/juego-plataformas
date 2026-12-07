@@ -1,0 +1,32 @@
+@titulo La raíz equivocada
+; Torre del Reloj · piso 1 · T3 (reto 4). Plan: docs/03-plan-niveles.md §5.4.
+; Combina semillas + cajas + botones del Presente, y el orden en que se hacen. Sin pistas.
+; Sala 1 · desde arriba: la caja está en una repisa a la que solo se llega por el árbol (Presente),
+;   pero solo se empuja en el Pasado: arriba hay que cambiar de época y tirarla por el borde
+;   izquierdo sobre el botón 4 del Presente (que en el Pasado no se ve). Por el borde derecho cae a
+;   los pinchos y vuelve a su sitio.
+; Sala 2 · una caja, dos usos: la caja hace falta sobre el botón 5 (abre la puerta W de arriba),
+;   así que para subir el muro hay que usar el árbol. Si se empuja la caja hacia el muro para usarla
+;   de escalón, cae en la ranura de pinchos y vuelve a su sitio.
+; Sala 3 · la raíz equivocada: la semilla A da la escalera; la B, la más cercana a la meta, hace
+;   crecer una copa que tapa el túnel de la meta en el Presente (y en el Pasado ese tramo no tiene
+;   suelo). Hay que arrancar el brote de B: en el Pasado, abajo otra vez sobre él.
+; #  compartido   p  PASADO   n  PRESENTE   a copa (del árbol de la semilla más cercana)   ^ pinchos
+; s semilla   b caja   4 5 botones del PRESENTE -> Q W puertas
+; S inicio   C checkpoint   G meta   o engranaje   R Eco perdido
+#                        #                             #                        #####################
+#                        #                             #                        #####################
+#                        #                             #                        #####################
+#                        #                             #                        #####################
+#                        #                             #                        #####################
+#                        #                             #                        #####################
+#                        #                             W                                            #
+#               b        #                             W               o             aa          G  #
+#            ########    #            o                W                      #######nn##############
+#                        #                             W                                            #
+#         aa          o  Q                      #############             aaa                       #
+#                        Q                      #############                                       #
+#      aa                Q                   aa #############          aaa                          #
+# S  s      4            Q  C         5   s b   #############  C    s                s          R   #
+#####################^^########################^##########################################ppppp######
+##########################################################################################^^^^^######

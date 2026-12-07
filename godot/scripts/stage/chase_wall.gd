@@ -2,19 +2,61 @@ class_name ChaseWall
 extends Node3D
 ## Persecución (directiva `@persecucion <velocidad>`): un muro de carcoma avanza hacia la
 ## derecha. Si alcanza a Lía, vuelve al último checkpoint y el muro retrocede con ella.
+## Con `@persecucion <velocidad> arriba` es una escalada: la carcoma sube desde abajo como un suelo.
 
 const START_DELAY := 1.2   # segundos antes de empezar a avanzar
 const BEHIND := 9.0        # distancia a la que reaparece detrás de Lía
+const BELOW := 7.0         # en vertical: distancia a la que reaparece por debajo
 const COLOR := Color(0.32, 0.16, 0.28)
 const EDGE := Color(0.85, 0.35, 0.55)
 
 var speed := 4.0
-var front := 0.0           # x del frente del muro
+var front := 0.0           # x del frente del muro (y si es vertical)
+var vertical := false
 var stage: Node3D
 var _wait := START_DELAY
 var _body: MeshInstance3D
 var _edge_mat: StandardMaterial3D
 var _chunks: Array[Node3D] = []
+
+
+## Vertical: la carcoma sube desde debajo de `start_y` ocupando el ancho `width` del stage.
+func setup_vertical(st: Node3D, spd: float, start_y: float, width: float) -> void:
+	stage = st
+	speed = spd
+	vertical = true
+	front = start_y - BELOW
+	var m := StandardMaterial3D.new()
+	m.albedo_color = COLOR
+	m.roughness = 1.0
+	_body = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(width + 8.0, 30.0, 4.0)
+	_body.mesh = bm
+	_body.position = Vector3(width * 0.5, -15.0, 0)
+	_body.material_override = m
+	add_child(_body)
+	var edge := MeshInstance3D.new()
+	var em := BoxMesh.new()
+	em.size = Vector3(width + 8.0, 0.25, 4.2)
+	edge.mesh = em
+	edge.position = Vector3(width * 0.5, 0, 0)
+	_edge_mat = StandardMaterial3D.new()
+	_edge_mat.albedo_color = EDGE
+	_edge_mat.emission_enabled = true
+	_edge_mat.emission = EDGE * 0.8
+	edge.material_override = _edge_mat
+	add_child(edge)
+	for i in 12:
+		var c := MeshInstance3D.new()
+		var cb := BoxMesh.new()
+		cb.size = Vector3.ONE * randf_range(0.25, 0.55)
+		c.mesh = cb
+		c.material_override = m
+		c.position = Vector3(randf_range(0.0, width), randf_range(-0.6, 0.4), randf_range(-1.0, 1.0))
+		add_child(c)
+		_chunks.append(c)
+	position.y = front
 
 
 func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
@@ -67,19 +109,32 @@ func _physics_process(delta: float) -> void:
 		_wait -= delta
 		return
 	front += speed * delta
+	if vertical:
+		position.y = front
+		if p.global_position.y + 0.1 < front:
+			stage.chase_caught()
+		return
 	position.x = front
 	if p.global_position.x - Player.RADIUS < front:
 		stage.chase_caught()
 
 
-## Tras reaparecer en `x`, el muro queda por detrás de Lía.
-func pull_back(x: float, pause := 0.0) -> void:
-	front = minf(front, x - BEHIND * 0.6)
-	position.x = front
+## Tras reaparecer en `pos`, el muro queda por detrás (o por debajo) de Lía.
+func pull_back(pos: Vector3, pause := 0.0) -> void:
+	if vertical:
+		front = minf(front, pos.y - BELOW * 0.6)
+		position.y = front
+	else:
+		front = minf(front, pos.x - BEHIND * 0.6)
+		position.x = front
 	_wait = maxf(_wait, pause)
 
 
-func reset_to(x: float) -> void:
-	front = x - BEHIND
-	position.x = front
+func reset_to(pos: Vector3) -> void:
+	if vertical:
+		front = pos.y - BELOW
+		position.y = front
+	else:
+		front = pos.x - BEHIND
+		position.x = front
 	_wait = START_DELAY

@@ -7,10 +7,12 @@ Prototipo con cubos grises de las mecánicas principales:
 
 - **Fase 3 (en curso):** el Mundo 1 · Bosque del Brote, con 6 stages y el jefe, todavía con cubos.
 
-El menú tiene tres entradas:
+El menú principal tiene tres tarjetas (**Campaña**, que abre la lista de mundos, **Taller** y **Cooperativo**), más Prototipos y Compartir:
 - **Mundo 1 · Bosque del Brote:** la campaña (`Game.WORLDS`), con progreso guardado. Ver `CONTINUAR.md`.
 - **Cooperativo:** 2 teléfonos (abajo, punto 4).
-- **Prototipos:** los 3 stages de prueba de las fases 0-2:
+- **Torre del Reloj:** el mundo de retos; se abre al vencer al jefe del Mundo 1. Ver `docs/03-plan-niveles.md` §5.
+- **Compartir el juego por WhatsApp** (solo en Android): envía el APK instalado.
+- **Prototipos:** los 3 stages de prueba de las fases 0-2 (y un avance de los laberintos de la Torre):
 1. **Luz — Dos Épocas** (`levels/w0_prototipo.txt`)
 2. **Ecos** (`levels/w0_ecos.txt`): botones, puertas y el eco como plataforma.
 3. **Sombra** (`levels/w0_sombra_entrada.txt` → `levels/w0_sombra.txt`): entras a una cueva y la cámara pasa a vista cenital, con linterna y sombras.
@@ -93,7 +95,7 @@ Los niveles son archivos de texto en `levels/`; la leyenda está al principio de
 | `1 2 3` | Botón del **Pasado**: solo existe y se pisa en el Pasado (abre `Q W E`) |
 | `4 5 6` | Botón del **Presente**: solo existe y se pisa en el Presente (abre `Q W E`) |
 | `Q W E` | Puertas (compartidas) |
-| `s` | Semilla: la planta la Lía del Pasado pulsando abajo encima; en el Presente crecen el tronco y las copas `a` |
+| `s` | Semilla: la planta la Lía del Pasado pulsando abajo encima; en el Presente crecen el tronco y las copas `a`. En solitario (no en coop ni jefe), pulsar abajo sobre una ya plantada la arranca |
 | `a` | Copa del árbol: plataforma del Presente que aparece al plantar la semilla más cercana |
 | `b` | Caja: la empuja la Lía del Pasado; en el Presente sigue donde la dejó, sirve de escalón y pisa botones |
 | `j k l` | Palanca de los canales `q w e` (compartida): se mueve pulsando abajo junto a ella y se queda puesta |
@@ -106,11 +108,14 @@ Las directivas al principio del archivo configuran el stage:
 - `@modo topdown`: stage con vista cenital, con su propia leyenda: `n p _ = L E` y, para el coop, `%` (suelo falso) y `l` (farol apagado).
 - `@coop`: stage pensado para el cooperativo. Es informativo: lo que aparece en el lobby es la lista `Game.COOP_LEVELS`.
 - `@coop_siguiente <ruta>`: stage coop al que se pasa al completar este.
-- `@persecucion <velocidad>`: un muro de carcoma persigue a Lía. Si la alcanza, vuelve al checkpoint.
+- `@persecucion <velocidad> [arriba]`: un muro de carcoma persigue a Lía (con `arriba`, sube desde abajo como un suelo). Si la alcanza, vuelve al checkpoint.
 - `@ascensor_q|w|e <n>`: cuánto sube el ascensor de ese canal (4 por defecto; negativo = baja).
+- `@palanca_q|w|e pasado|presente`: las palancas de ese canal solo existen (y se mueven) en esa época; en la otra se ven como un fantasma.
+- `@palancas_reinician`: en solitario, al morir, las palancas vuelven abajo y los ascensores a su sitio.
 - `@vidas <n>`: vidas del stage (3 por defecto).
 - `@taller`: el hub; `H` marca el sitio de cada Eco rescatado.
 - `@jefe arbol`: el Árbol Ancestral. Usa los marcadores `K` (corazones) y `F` (cara del tronco).
+- `@jefe pendulo` + `@pendulo <x> <y> <largo> <amplitud°>`: el Autómata del Péndulo (Guardián de la Torre). El péndulo mata en el Presente; se vence con una caja sobre cada botón del Presente `4 5 6`.
 
 Para que un nivel nuevo aparezca en el menú, agrégalo a `LEVELS` en `scripts/core/game.gd`.
 
@@ -125,6 +130,7 @@ scripts/player/remote_player.gd  posición de la compañera en el cooperativo (i
 scripts/player/topdown_player.gd  Lía cenital con el halo de la Luz del Tiempo
 scripts/enemies/shadow.gd      sombra: persigue en la oscuridad, huye de la luz
 scripts/enemies/ancestral_tree.gd  jefe del Mundo 1: raíces, bellotas y corazones
+scripts/enemies/pendulum_automaton.gd  Guardián del piso 1 de la Torre: péndulo y frenos
 scripts/stage/chase_wall.gd    muro de la persecución
 scripts/stage/topdown_stage.gd stage de sombra: luz, muros y puentes de época, faroles
 scripts/stage/level_builder.gd construye el nivel desde el .txt

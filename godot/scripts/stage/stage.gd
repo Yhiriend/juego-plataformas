@@ -84,6 +84,10 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	player.echo_recorded.connect(_on_echo_recorded)
 	level.player = player
+	level.allow_uproot = not coop and not directives.has("jefe")
+	level.seed_uprooted.connect(func(index: int) -> void:
+		_ring_fx(level.seed_position(index) + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.4))
+		_flash_status("Brote arrancado: en el Presente ya no hay árbol", Color(1.0, 0.8, 0.55)))
 	checkpoint_pos = level.spawn
 
 	camera = Camera3D.new()
@@ -107,9 +111,18 @@ func _ready() -> void:
 	if directives.has("persecucion") and not coop:
 		chase = ChaseWall.new()
 		add_child(chase)
-		chase.setup(self, float(directives["persecucion"]) if directives["persecucion"] != "" else 4.0, level.spawn.x, level.max_y)
+		var args: PackedStringArray = str(directives["persecucion"]).split(" ", false)
+		var spd := float(args[0]) if args.size() > 0 else 4.0
+		if args.size() > 1 and args[1] == "arriba":
+			chase.setup_vertical(self, spd, level.spawn.y, level.max_x)
+		else:
+			chase.setup(self, spd, level.spawn.x, level.max_y)
 	if directives.get("jefe", "") == "arbol" and not coop:
 		boss = AncestralTree.new()
+		add_child(boss)
+		boss.setup(self)
+	elif directives.get("jefe", "") == "pendulo" and not coop:
+		boss = PendulumAutomaton.new()
 		add_child(boss)
 		boss.setup(self)
 	if directives.has("taller") and not coop:
@@ -355,9 +368,11 @@ func _on_player_died() -> void:
 	TimeManager.set_era(checkpoint_era)
 	player.respawn(checkpoint_pos)
 	level.reset_traps()
+	if not coop and directives.has("palancas_reinician"):
+		level.reset_levers()
 	_cam_focus = checkpoint_pos + Vector3(player.facing * 2.5, 1.8, 0)
 	if chase:
-		chase.reset_to(checkpoint_pos.x)
+		chase.reset_to(checkpoint_pos)
 
 
 func _death_burst(pos: Vector3) -> void:

@@ -9,18 +9,18 @@ var _typed := ""
 
 
 func _ready() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.11, 0.14, 0.2)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
+	theme = UITheme.get_theme()
+	add_child(UITheme.background())
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UITheme.panel_box(28.0))
+	center.add_child(panel)
 	_box = VBoxContainer.new()
-	_box.set_anchors_preset(Control.PRESET_CENTER)
-	_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_box.add_theme_constant_override("separation", 16)
-	add_child(_box)
+	_box.add_theme_constant_override("separation", 14)
+	panel.add_child(_box)
 
 	Net.hosted.connect(_on_hosted)
 	Net.peer_joined.connect(_on_peer_joined)
@@ -38,6 +38,7 @@ func _process(_delta: float) -> void:
 
 func _clear() -> void:
 	for c in _box.get_children():
+		_box.remove_child(c)   # que el panel se encoja al cambiar de pantalla
 		c.queue_free()
 
 
@@ -92,12 +93,18 @@ func _on_peer_joined() -> void:
 	_clear()
 	_label("¡Conectada!", 40, Color(0.6, 1.0, 0.7))
 	_label("Elige el stage", 26, Color(0.75, 0.8, 0.9))
+	var grid := GridContainer.new()   # dos columnas: todos los stages caben sin desplazarse
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_box.add_child(grid)
 	var first: Button
 	for lv in Game.COOP_LEVELS:
 		var path: String = lv["path"]
 		var b := _button(lv["title"], func() -> void:
 			if Net.is_host() and Net.partner_ready:
-				Net.start_level(path))
+				Net.start_level(path), grid, 520.0, 72.0)
+		b.add_theme_font_size_override("font_size", 24)
 		if first == null:
 			first = b
 	_button("Cerrar la sala", _cancel, null, 380.0, 64.0)

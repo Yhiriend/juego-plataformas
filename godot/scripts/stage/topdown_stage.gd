@@ -10,6 +10,7 @@ extends Node3D
 ##   L  farol (recarga la linterna, checkpoint, ahuyenta sombras)
 ##   l  farol apagado: solo lo enciende la guía (cooperativo), desde el Pasado
 ##   E  sombra          S  inicio   G  meta   o  engranaje
+##   R  Eco perdido (habitante translúcido; se guarda en cuanto se toca)
 ##
 ## Cooperativo (2 teléfonos): la Lía del PRESENTE lleva el farol y juega como en solo. La del
 ## PASADO es la GUÍA: ve la cueva iluminada (su época), las sombras tenues, la luz del farol
@@ -63,6 +64,7 @@ var _spin: Array[Node3D] = []
 var _mats := {}
 var _gear_nodes: Array = []        # índice -> {holder, area} (null si recogido)
 var _dark_lamps: Array = []        # índice -> {c, light, mat, lit}
+var _eco := {}                     # Eco perdido: {holder, area, mat, light}
 
 
 func _ready() -> void:
@@ -169,6 +171,8 @@ func _build_level() -> void:
 					_goal(c)
 				"o":
 					_gear(c)
+				"R":
+					_lost_eco(c)
 			col += 1
 	if guide:
 		_apply_past_view()
@@ -385,6 +389,58 @@ func _gear(c: Vector3) -> void:
 			gears += 1
 			if coop:
 				Net.send_gear(index))
+
+
+## Eco perdido: brilla un poco para verse a oscuras. Si ya se rescató, queda un contorno tenue.
+func _lost_eco(c: Vector3) -> void:
+	var holder := Node3D.new()
+	holder.position = c
+	add_child(holder)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.75, 0.95, 1.0, 0.6)
+	var model := Art.character("character-oobi")
+	model.scale = Vector3.ONE * 1.15
+	model.rotation.y = deg_to_rad(200)
+	Art.set_override(model, m)
+	var ap := Art.anim_player(model)
+	if ap:
+		ap.play("idle")
+	holder.add_child(model)
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, 1.2, 0)
+	light.omni_range = 1.8
+	light.light_energy = 0.6
+	light.light_color = Color(0.6, 0.9, 1.0)
+	holder.add_child(light)
+	_eco = {"holder": holder, "area": null, "mat": m, "light": light}
+	if Game.stage_key != "" and Game.eco_rescued(Game.stage_key):
+		m.albedo_color.a = 0.12
+		light.visible = false
+		return
+	var area := _trigger(c, 0.6)
+	_eco["area"] = area
+	area.body_entered.connect(func(b: Node3D) -> void:
+		if b is TopDownPlayer and _eco["area"] != null:
+			_rescue_eco())
+
+
+func _rescue_eco() -> void:
+	(_eco["area"] as Area3D).queue_free()
+	_eco["area"] = null
+	Game.record_eco()
+	var holder: Node3D = _eco["holder"]
+	_ring_fx(holder.position, Color(0.75, 0.95, 1.0))
+	hud.set_status("¡Eco perdido rescatado!", Color(0.75, 0.95, 1.0))
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if is_instance_valid(hud) and not hud.dialog_open():
+			hud.set_status("", Color.WHITE))
+	Input.vibrate_handheld(60)
+	var t := holder.create_tween().set_parallel()
+	t.tween_property(holder, "position:y", holder.position.y + 2.5, 0.8).set_ease(Tween.EASE_IN)
+	t.tween_property(holder, "scale", Vector3(0.3, 2.0, 0.3), 0.8)
+	t.chain().tween_callback(holder.queue_free)
 
 
 func _remove_gear(index: int) -> bool:

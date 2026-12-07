@@ -1,0 +1,24 @@
+@titulo Pesos y contrapesos
+; Torre · T6. Cajas (se empujan en el Pasado) y botones.
+; 1) Tres botones y dos cajas: q y w abren la salida (Q y W, lejos de sus botones). La caja de w tiene que
+;    caer por la trampilla E, que abre el botón del Presente 6: tú eres el tercer peso, solo un momento.
+; 2) La pila: solo dos cajas apiladas en la ranura dejan subir a la repisa. Sobre una sola, la zarza del
+;    Presente (z) o la del Pasado (x) te alcanzan; sobre la pila, en el Presente, ninguna.
+; 3) El hueco: dejar caer la caja desde la losa, cruzarla por el puente del Pasado y pararla sobre el
+;    botón e (abre E) sin que caiga al foso (si cae, vuelve a la losa).
+#                     #####           #####                   #        #
+#                     #####           #####                   #        #
+#                     #####           #####                   #        #
+#                     #####           #####                   #        #
+#                     #####         o #####                   #        #
+#         o           #####           #####                   #        #
+#                     #####           #####                   #        #
+#                      Q W            #####  Cb         o     #        #
+#                      Q W                 x#####             #        #
+#                      Q W      b  b        #                 E        #
+# S q  b  b         6  Q W  C #############z#                 E        #
+##############EE########################### #                 E        #
+#############    ############################           e     E  G     #
+#############    ##################################ppp### R#############
+############# ww ##################################zzz###xx#############
+########################################################################

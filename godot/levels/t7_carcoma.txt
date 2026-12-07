@@ -1,0 +1,53 @@
+@titulo La carcoma sube
+@persecucion 1.7 arriba
+@ascensor_q 14
+@palancas_reinician
+@vidas 5
+; Torre · T7. Persecución vertical: la carcoma sube desde abajo (@persecucion <velocidad> arriba).
+; 1) Escalera de épocas: los peldaños alternan Pasado (p) y Presente (n): se cambia de época en el aire.
+;    La palanca j está al final del último peldaño: se mueve al pasar y se salta al ascensor.
+; 2) Ascensor u junto a la pared, con zarzas de una época en el hueco. El engranaje y el Eco piden
+;    colocarse a un lado u otro del ascensor entre dos filas de zarzas.
+; 3) Plataformas con zarzas encima: z (Presente) obliga a aterrizar en el Pasado; x, en el Presente.
+#                        #
+#                        #
+#                        #
+#                        #
+#       G                #
+#     #####              #
+#xxx                     #
+####                     #
+#   zzz     o            #
+#   ###                  #
+#        xxx             #
+#        ###             #
+#            zzz         #
+#            ###         #
+#                  C     #
+#               ######   #
+#                        #
+#                        #
+#                     xxx#
+#                        #
+#                     o  #
+#                        #
+#                     zzz#
+#                        #
+#                       R#
+#                        #
+#                     xxx#
+#                        #
+#                        #
+#                     uuu#
+#                   j    #
+#          o      ppp    #
+#                        #
+#             nnn        #
+#                        #
+#         ppp            #
+#                        #
+#     nnn                #
+#                        #
+# ppp                    #
+#S                       #
+##########################

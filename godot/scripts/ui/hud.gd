@@ -3,6 +3,8 @@ extends CanvasLayer
 ## grabación de eco y energía de la linterna; fundidos; resultados.
 
 var gears_total := 0
+## Contador propio del stage en lugar de los engranajes (p. ej. "Frenos 1/3" en el Guardián).
+var counter_text := ""
 
 var _stats: Label
 var _title: Label
@@ -13,6 +15,7 @@ var _flash: ColorRect
 var _tint: ColorRect
 var _fade: ColorRect
 var _results: Label
+var _results_box: Control
 var _role: Label
 var _marker: Control
 var _dialog: CanvasLayer
@@ -24,10 +27,14 @@ func _ready() -> void:
 	layer = 4
 	_tint = _rect(Color(0.9, 0.7, 0.4, 0.0))
 
+	var stats_panel := PanelContainer.new()
+	stats_panel.position = Vector2(16, 12)
+	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_panel.add_theme_stylebox_override("panel", UITheme.hud_box())
+	add_child(stats_panel)
 	_stats = Label.new()
-	_stats.position = Vector2(24, 16)
-	_style(_stats, 26)
-	add_child(_stats)
+	_style(_stats, 24)
+	stats_panel.add_child(_stats)
 
 	_title = Label.new()
 	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -46,8 +53,8 @@ func _ready() -> void:
 	add_child(_status)
 
 	_energy_bg = ColorRect.new()
-	_energy_bg.color = Color(0, 0, 0, 0.5)
-	_energy_bg.position = Vector2(24, 60)
+	_energy_bg.color = Color(0.01, 0.05, 0.12, 0.85)
+	_energy_bg.position = Vector2(24, 72)
 	_energy_bg.size = Vector2(260, 16)
 	_energy_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_energy_bg.visible = false
@@ -58,19 +65,37 @@ func _ready() -> void:
 	_energy.size = Vector2(256, 12)
 	_energy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_energy_bg.add_child(_energy)
+	var energy_frame := Panel.new()   # marco cian de la barra, como en los paneles
+	var ef := UITheme.hud_box()
+	ef.fill_top = Color(0, 0, 0, 0)
+	ef.fill_bottom = Color(0, 0, 0, 0)
+	ef.chamfer = 5.0
+	ef.scanlines = false
+	energy_frame.add_theme_stylebox_override("panel", ef)
+	energy_frame.position = Vector2(-4, -4)
+	energy_frame.size = _energy_bg.size + Vector2(8, 8)
+	energy_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_energy_bg.add_child(energy_frame)
 
 	_flash = _rect(Color(1, 1, 1, 0))
 
+	_results_box = CenterContainer.new()
+	_results_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_results_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_results_box.visible = false
+	add_child(_results_box)
+	var rp := PanelContainer.new()
+	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rp.add_theme_stylebox_override("panel", UITheme.panel_box(40.0))
+	_results_box.add_child(rp)
 	_results = Label.new()
-	_results.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_results.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_results.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style(_results, 40)
-	_results.visible = false
-	add_child(_results)
+	_style(_results, 34)
+	rp.add_child(_results)
 
 	_role = Label.new()
-	_role.position = Vector2(24, 52)
+	_role.position = Vector2(24, 70)
 	_style(_role, 22)
 	add_child(_role)
 
@@ -105,7 +130,10 @@ func update_stats(era: String, gears: int, deaths: int, t: float, lives := -1) -
 	var parts := []
 	if era != "":
 		parts.append(era)
-	parts.append("Engranajes %d/%d" % [gears, gears_total])
+	if counter_text != "":
+		parts.append(counter_text)
+	elif gears_total > 0:
+		parts.append("Engranajes %d/%d" % [gears, gears_total])
 	parts.append(("Vidas %d" % lives) if lives >= 0 else ("Muertes %d" % deaths))
 	parts.append(_fmt(t))
 	_stats.text = "     ".join(parts)
@@ -138,7 +166,7 @@ func set_rewinding(active: bool) -> void:
 
 func set_energy(value: float, lantern_on: bool) -> void:
 	_energy_bg.visible = true
-	_role.position.y = 84   # deja sitio a la barra de energía
+	_role.position.y = 98   # deja sitio a la barra de energía
 	_energy.size.x = 256.0 * clampf(value, 0.0, 1.0)
 	_energy.color = Color(1.0, 0.82, 0.4) if lantern_on else Color(0.55, 0.5, 0.4)
 	if value < 0.25 and lantern_on:
@@ -153,17 +181,12 @@ func show_dialog(text: String, buttons: Array = []) -> void:
 	_dialog.layer = 10
 	add_child(_dialog)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0.0, 0.02, 0.06, 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.theme = UITheme.get_theme()
 	_dialog.add_child(dim)
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.14, 0.2, 0.96)
-	sb.border_color = Color(1.0, 0.82, 0.45)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(18)
-	sb.set_content_margin_all(32)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", UITheme.panel_box(32.0))
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -251,9 +274,10 @@ func fade_out(dur := 0.5) -> void:
 
 
 func show_results(t: float, deaths: int, gears: int, again := "Salta para repetir") -> void:
-	_results.text = "¡Stage completado!\n\nTiempo %s   ·   Muertes %d   ·   Engranajes %d/%d\n\n%s  ·  botón menú para salir" \
-		% [_fmt(t), deaths, gears, gears_total, again]
-	_results.visible = true
+	var g := ("   ·   Engranajes %d/%d" % [gears, gears_total]) if gears_total > 0 else ""
+	_results.text = "¡Stage completado!\n\nTiempo %s   ·   Muertes %d%s\n\n%s  ·  botón menú para salir" \
+		% [_fmt(t), deaths, g, again]
+	_results_box.visible = true
 
 
 func _fmt(t: float) -> String:

@@ -36,6 +36,21 @@ const WORLDS := [
 		{"title": "4 · Cuidado arriba", "path": "res://levels/b4_arriba.txt"},
 		{"title": "5 · La broma final", "path": "res://levels/b5_broma.txt"},
 	]},
+	# Mundo de retos: pone a prueba lo aprendido en el Bosque (docs/03-plan-niveles.md, §5).
+	# Se abre al vencer al jefe.
+	{"title": "Torre del Reloj · Pruebas del Bosque", "requires": "res://levels/w1_jefe.txt",
+		"requires_title": "El Árbol Ancestral", "stages": [
+		{"title": "T1 · El péndulo de espinas", "path": "res://levels/t1_pendulo.txt"},
+		{"title": "T2 · Laberinto: las rejas", "path": "res://levels/t2_lab_rejas.txt"},
+		{"title": "T3 · La raíz equivocada", "path": "res://levels/t3_raiz.txt"},
+		{"title": "T4 · El montacargas sin red", "path": "res://levels/t4_montacargas.txt"},
+		{"title": "T5 · Laberinto: puentes en la oscuridad", "path": "res://levels/t5_lab_puentes.txt"},
+		{"title": "T6 · Pesos y contrapesos", "path": "res://levels/t6_pesos.txt"},
+		{"title": "T7 · La carcoma sube", "path": "res://levels/t7_carcoma.txt"},
+		{"title": "T8 · Laberinto: el corazón de la torre", "path": "res://levels/t8_lab_corazon.txt"},
+		{"title": "T9 · El último engranaje", "path": "res://levels/t9_ultimo.txt"},
+		{"title": "G1 · Guardián: el Autómata del Péndulo", "path": "res://levels/g1_automata.txt"},
+	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
 const TALLER_LEVEL := "res://levels/taller.txt"
@@ -45,13 +60,24 @@ const LEVELS := [
 	{"title": "1 · Luz — Dos Épocas", "path": "res://levels/w0_prototipo.txt"},
 	{"title": "2 · Ecos — Grábate y coopera contigo", "path": "res://levels/w0_ecos.txt"},
 	{"title": "3 · Sombra — La Linterna del Tiempo", "path": "res://levels/w0_sombra_entrada.txt"},
+	# Avance para probar los laberintos de la Torre sin haber vencido al jefe (no guarda progreso)
+	{"title": "Torre · El péndulo de espinas", "path": "res://levels/t1_pendulo.txt"},
+	{"title": "Torre · Laberinto: las rejas", "path": "res://levels/t2_lab_rejas.txt"},
+	{"title": "Torre · La raíz equivocada", "path": "res://levels/t3_raiz.txt"},
+	{"title": "Torre · El montacargas sin red", "path": "res://levels/t4_montacargas.txt"},
+	{"title": "Torre · Laberinto: puentes", "path": "res://levels/t5_lab_puentes.txt"},
+	{"title": "Torre · Pesos y contrapesos", "path": "res://levels/t6_pesos.txt"},
+	{"title": "Torre · La carcoma sube", "path": "res://levels/t7_carcoma.txt"},
+	{"title": "Torre · Laberinto: el corazón", "path": "res://levels/t8_lab_corazon.txt"},
+	{"title": "Torre · El último engranaje", "path": "res://levels/t9_ultimo.txt"},
+	{"title": "Torre · Guardián: el Autómata", "path": "res://levels/g1_automata.txt"},
 ]
 
 var level_path := ""
 ## Stage de la campaña que se está jugando (su primer archivo). "" = prototipo o coop.
 ## En los stages de varias partes (entrada lateral + cueva) sigue siendo el de la entrada.
 var stage_key := ""
-## Página del menú al volver: "" (principal), "mundo" o "prototipos".
+## Página del menú al volver: "" (principal), "campana", "mundo" o "prototipos".
 var menu_page := ""
 ## Mundo abierto en el menú al volver de un stage.
 var menu_world := 0

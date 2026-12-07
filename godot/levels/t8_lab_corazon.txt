@@ -1,0 +1,28 @@
+@modo topdown
+@titulo Laberinto · El corazón de la torre
+; Torre del Reloj · piso 1 · stage 8 (laberinto cenital, examen, reto 5).
+; Todo junto: rejas, muros del Pasado con sombras al lado y un puente largo en zigzag
+; (17 casillas: sale del último farol con la energía justa).
+; #  muro   p  muro del PASADO (sólido dentro del halo)   n  rejas del PRESENTE (se abren con el halo)
+; _  vacío  =  puente del PASADO (solo dentro del halo)   L farol   E sombra   S inicio   G meta   o engranaje   R Eco perdido
+#######################################
+# #     #   ##o       # #  _______  # #
+# # ##### # ##### ### # # #_______# # #
+# #      o#  ## #   #  E# #_______#   #
+# ######### ### ### ##### #_______### #
+#     E     ##    #        _______  # #
+#n# # ##### ########n######_______# ###
+# #   #     nn      E      _______#   #
+# ##### ####### # #########_______### #
+#  E  # #    ## #       #  _______    #
+# # # # # ##### ### ### # #_______### #
+# # # #   #  ##   #   # #  _______G # #
+# # ####### ##### ##### ###_=====_# # #
+# # #        p R#       #  _=___=_# # #
+# # # ### #######p####### #_=___=_# # #
+# #   # # #  #  #    ######_=___=_# # #
+# ### # # # ### # ####     _=___=_# # #
+# #L    # #  ##E  # ##  L  ==___==  # #
+# ### # # ##### ### ##     _______### #
+#S    # #    #o     nn     _______    #
+#######################################

@@ -10,6 +10,7 @@ signal goal_left
 signal plate_mask_changed(mask: int)   # canales que pisa la Lía local (o su eco)
 signal cave_entered
 signal seed_planted(index: int)              # la Lía local plantó una semilla (en el Pasado)
+signal seed_uprooted(index: int)             # la Lía local arrancó un brote (en el Pasado, solo)
 signal crate_moved(index: int, pos: Vector3) # la Lía local (Pasado) movió una caja
 signal lever_changed(ch: int, on: bool)      # la Lía local movió una palanca
 signal eco_rescued                           # la Lía local tocó al Eco perdido
@@ -86,11 +87,17 @@ var crate_authority := true
 const MARKER_CHARS := "KFH"
 var markers := {}
 var _seeds: Array = []        # {feet, planted, sprout, cells: Array[{body, shape}], trunk}
+## En solitario (y fuera del jefe), un brote plantado se puede arrancar en el Pasado pulsando
+## abajo otra vez: deshace el árbol del Presente. Lo activa el stage.
+var allow_uproot := false
+const UPROOT_DELAY := 0.4     # tras plantar, para que mantener abajo no lo arranque al momento
 var _tree_runs: Array = []    # copas leídas del mapa, se reparten entre semillas al acabar
 var _crates: Array = []       # {body, mesh, origin, vy, target, mats, sent, send_t}
 var _crate_cast_h: BoxShape3D
 var lever_on := [false, false, false]
 var elevator_rise := [4.0, 4.0, 4.0]   # celdas que sube cada canal (@ascensor_q ...)
+## Época de las palancas de cada canal (@palanca_q pasado|presente): -1 = existen en las dos.
+var lever_era := [-1, -1, -1]
 var _levers: Array = []       # {ch, pivot, hint, inside}
 var _elevators: Array = []    # {body, ch, base, rise, half}
 var _crate_cast_v: BoxShape3D
@@ -111,6 +118,11 @@ func build(path: String) -> void:
 	var dirs := Game.read_directives(path)
 	for i in 3:
 		elevator_rise[i] = float(dirs.get("ascensor_" + "qwe"[i], "4"))
+		match str(dirs.get("palanca_" + "qwe"[i], "")):
+			"pasado":
+				lever_era[i] = TimeManager.Era.PAST
+			"presente":
+				lever_era[i] = TimeManager.Era.PRESENT
 	traps = Traps.new(self)
 	add_child(traps)
 	_lines = lines
@@ -531,7 +543,7 @@ func _plate(feet: Vector3, ch: int, era: int) -> void:
 	if era != -1:
 		_era_only[era].append(mi)
 		_era_only[era].append(base)
-	var plate := {"ch": ch, "era": era, "bodies": []}
+	var plate := {"ch": ch, "era": era, "bodies": [], "pos": feet}
 	_plates.append(plate)
 	area.body_entered.connect(func(b: Node3D) -> void:
 		plate["bodies"].append(b)
@@ -714,7 +726,7 @@ func _seed(feet: Vector3) -> void:
 	hint.visible = false
 	add_child(hint)
 	var sd := {"feet": feet, "planted": false, "sprout": sprout, "cells": [], "trunk": null,
-		"hint": hint, "inside": false}
+		"hint": hint, "inside": false, "planted_at": 0}
 	_seeds.append(sd)
 	var area := _trigger(feet + Vector3(0, 0.6, 0), Vector3(1.2, 1.2, 1.0))
 	area.body_entered.connect(func(b: Node3D) -> void:
@@ -725,15 +737,28 @@ func _seed(feet: Vector3) -> void:
 			sd["inside"] = false)
 
 
-## Semillas: con la Lía del Pasado encima, pulsar abajo la planta.
+## Semillas: con la Lía del Pasado encima, pulsar abajo la planta (y, si se permite,
+## pulsar abajo otra vez arranca el brote).
 func _update_seeds() -> void:
 	var can := player is Player and TimeManager.era == TimeManager.Era.PAST 		and not (player as Player).is_dead() and (player as Player).input_enabled
+	var now := Time.get_ticks_msec()
 	for i in _seeds.size():
 		var sd: Dictionary = _seeds[i]
 		var here: bool = can and sd["inside"] and not sd["planted"]
-		(sd["hint"] as Label3D).visible = here
-		if here and Input.is_action_pressed("move_down") and plant(i, true):
+		var pull: bool = can and allow_uproot and sd["inside"] and sd["planted"] \
+			and now - int(sd["planted_at"]) > UPROOT_DELAY * 1000.0
+		var hint := sd["hint"] as Label3D
+		hint.visible = here or pull
+		hint.text = "▼ arrancar" if pull else "▼ plantar"
+		hint.modulate = Color(1.0, 0.75, 0.45) if pull else Color(0.5, 0.95, 0.45)
+		var down := Input.is_action_pressed("move_down")
+		if not down:
+			sd["wait_release"] = false
+		if here and down and not sd.get("wait_release", false) and plant(i, true):
 			seed_planted.emit(i)
+		elif pull and Input.is_action_just_pressed("move_down") and uproot(i):
+			sd["wait_release"] = true   # que mantener abajo no la vuelva a plantar
+			seed_uprooted.emit(i)
 
 
 ## Reparte las copas `a` entre las semillas (la más cercana en x) y crea su tronco.
@@ -781,6 +806,7 @@ func plant(index: int, animate: bool) -> bool:
 		return false
 	var sd: Dictionary = _seeds[index]
 	sd["planted"] = true
+	sd["planted_at"] = Time.get_ticks_msec()
 	(sd["hint"] as Label3D).visible = false
 	(sd["sprout"] as Node3D).visible = TimeManager.era == TimeManager.Era.PAST
 	var grow: Array[Node3D] = []
@@ -798,6 +824,21 @@ func plant(index: int, animate: bool) -> bool:
 			var t := n.create_tween()
 			t.tween_interval(0.12 * i)
 			t.tween_property(n, "scale", full, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return true
+
+
+## Arranca el brote `index`: en el Presente desaparecen su tronco y sus copas.
+func uproot(index: int) -> bool:
+	if index < 0 or index >= _seeds.size() or not _seeds[index]["planted"]:
+		return false
+	var sd: Dictionary = _seeds[index]
+	sd["planted"] = false
+	(sd["sprout"] as Node3D).visible = false
+	if sd["trunk"] != null:
+		(sd["trunk"] as Node3D).visible = false
+	for c in sd["cells"]:
+		(c["shape"] as CollisionShape3D).set_deferred("disabled", true)
+		(c["body"] as Node3D).visible = false
 	return true
 
 
@@ -859,7 +900,7 @@ func _physics_process(delta: float) -> void:
 
 func _simulate_crate(i: int, c: Dictionary, body: AnimatableBody3D, delta: float) -> void:
 	var pos := body.position
-	var push := _push_dir(pos)
+	var push := 0.0 if c.get("locked", false) else _push_dir(pos)
 	# Sondas finas delante y debajo: cast_motion no detecta lo que ya está tocando
 	# (una caja apoyada justo sobre otra la atravesaba poco a poco).
 	if push != 0.0 and not _crate_probe(body, pos + Vector3(push * 0.5, 0, 0), Vector3(0.12, 0.8, 0.8)):
@@ -949,6 +990,34 @@ func set_crate(index: int, pos: Vector3, snap: bool) -> void:
 		(c["body"] as Node3D).position = pos
 
 
+## Índice de la caja que pisa algún botón del canal `ch` (-1 si ninguna).
+func crate_on_plate(ch: int) -> int:
+	for p in _plates:
+		if p["ch"] != ch:
+			continue
+		for b in p["bodies"]:
+			if is_instance_valid(b) and b.has_meta("crate"):
+				for i in _crates.size():
+					if _crates[i]["body"] == b:
+						return i
+	return -1
+
+
+## Posiciones (pies) de los botones del canal `ch`.
+func plate_positions(ch: int) -> Array:
+	var out := []
+	for p in _plates:
+		if p["ch"] == ch:
+			out.append(p["pos"])
+	return out
+
+
+## Fija una caja: ya no se empuja (p. ej. un freno del Guardián puesto).
+func lock_crate(index: int) -> void:
+	if index >= 0 and index < _crates.size():
+		_crates[index]["locked"] = true
+
+
 func crate_positions() -> Array:
 	var out := []
 	for c in _crates:
@@ -987,6 +1056,12 @@ func _lever(feet: Vector3, ch: int) -> void:
 	knob.material_override = kmat
 	pivot.add_child(knob)
 	pivot.rotation.z = deg_to_rad(35)
+	# Palanca de una sola época: en la otra se ve como un fantasma y no se puede mover
+	var era: int = lever_era[ch]
+	if era != -1:
+		var era_ch := "p" if era == TimeManager.Era.PAST else "n"
+		for mi in [base, stick, knob]:
+			_register(mi, era_ch, era, mi.material_override, false)
 	var hint := Label3D.new()
 	hint.text = "▼ palanca"
 	hint.font_size = 48
@@ -998,7 +1073,7 @@ func _lever(feet: Vector3, ch: int) -> void:
 	hint.position = feet + Vector3(0, 2.1, 0.5)
 	hint.visible = false
 	add_child(hint)
-	var lv := {"ch": ch, "pivot": pivot, "hint": hint, "inside": false}
+	var lv := {"ch": ch, "pivot": pivot, "hint": hint, "inside": false, "era": era}
 	_levers.append(lv)
 	var area := _trigger(feet + Vector3(0, 0.6, 0), Vector3(1.3, 1.2, 1.0))
 	area.body_entered.connect(func(b: Node3D) -> void:
@@ -1013,8 +1088,14 @@ func _update_levers() -> void:
 	var can := player is Player and not (player as Player).is_dead() and (player as Player).input_enabled
 	for lv in _levers:
 		var here: bool = can and lv["inside"]
-		(lv["hint"] as Label3D).visible = here
-		if here and Input.is_action_just_pressed("move_down"):
+		var era: int = lv["era"]
+		var usable := era == -1 or TimeManager.era == era
+		var hint: Label3D = lv["hint"]
+		hint.visible = here
+		if here:
+			hint.text = "▼ palanca" if usable else "⌛ solo en el " + ("Pasado" if era == TimeManager.Era.PAST else "Presente")
+			hint.modulate = CHANNEL_COLORS[lv["ch"]].lightened(0.3) if usable else Color(0.8, 0.8, 0.85, 0.8)
+		if here and usable and Input.is_action_just_pressed("move_down"):
 			set_lever(lv["ch"], not lever_on[lv["ch"]], true)
 			lever_changed.emit(lv["ch"], lever_on[lv["ch"]])
 
@@ -1078,6 +1159,10 @@ func _elevator(center: Vector3, length: int, ch: int) -> void:
 func _update_elevators(delta: float) -> void:
 	for e in _elevators:
 		var body: AnimatableBody3D = e["body"]
+		if e.get("snap", false):
+			e["snap"] = false
+			body.position = Vector3(e["x"], e["base"], body.position.z)
+			continue
 		var on := _plate_on(e["ch"])
 		if on != e["on"]:
 			e["on"] = on
@@ -1110,6 +1195,17 @@ func _player_under(pos: Vector3, half: float) -> bool:
 		return false
 	var p := player.global_position
 	return absf(p.x - pos.x) < half + Player.RADIUS and p.y + Player.HEIGHT > pos.y - 0.6 and p.y < pos.y
+
+
+## Solo (@palancas_reinician): al volver al checkpoint, palancas abajo y ascensores en su sitio.
+func reset_levers() -> void:
+	for ch in 3:
+		if lever_on[ch]:
+			set_lever(ch, false, false)
+	for e in _elevators:
+		e["on"] = false
+		e["wait"] = 0.0
+		e["snap"] = true   # se coloca en el siguiente paso de física (sync_to_physics)
 
 
 func lever_states() -> Array:

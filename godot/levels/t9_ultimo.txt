@@ -1,0 +1,32 @@
+@titulo El último engranaje
+@vidas 5
+; Torre · T9. El Bromista, ahora en serio. El Pasado delata las trampas (en rojo):
+;   v se desmorona  f suelo falso  h bloque escondido  ! pinchos que saltan  V bloque que cae  X meta que huye
+; 1) El puente de mentira: suelos falsos, que se desmoronan, del Pasado (p) y del Presente (n) mezclados.
+; 2) El bloque que cae tiene que quedarse sobre el botón q: la puerta Q está lejos. Bajo el bloque hay
+;    zarzas del Presente: solo se pasa por debajo en el Pasado (y sin pararse, o te aplasta).
+; 3) La meta huye a lo alto: escalada con un bloque escondido, suelos que se desmoronan y de las dos épocas.
+#                                                   #                        #
+#                                                   #                        #
+#                                                   #  G                     #
+#                                                   # ####                   #
+#                                                   #                        #
+#                                                   #      vv                #
+#                                                   #                        #
+#                                                   #          nnn      o    #
+#                                                   #                        #
+#                                                   #              ppp       #
+#                                                   #                    !   #
+#                                                   #                  ###   #
+#                                           V       #                        #
+#                                                   #               vv       #
+#                                   R               #                        #
+#                                                   #           nnn          #
+#                                   h               #                        #
+#                   o                               Q         h              #
+#                                      h    o       Q                        #
+#                                                   Q     ppp                #
+# S         !                    C  ##    zzqzz     Q  X                     #
+#########ff##nnnvvppfppvvnnf##################################################
+#######^^^^^^^^^^^^^^^^^^^^^^^^###############################################
+##############################################################################

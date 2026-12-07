@@ -128,15 +128,19 @@ func _draw() -> void:
 			d.y = 0.0
 		knob = base + d.limit_length(STICK_MAX)
 	var a := 0.35 if _stick_index != -1 else 0.15
-	draw_circle(base, STICK_MAX + 10, Color(1, 1, 1, a * 0.5))
-	draw_circle(knob, r * 0.45, Color(1, 1, 1, a + 0.15))
+	draw_circle(base, STICK_MAX + 10, Color(0.03, 0.14, 0.3, a * 1.2))
+	draw_arc(base, STICK_MAX + 10, 0, TAU, 48, Color(UITheme.CYAN, a + 0.15), 2.0, true)
+	draw_circle(knob, r * 0.45, Color(UITheme.CYAN, a + 0.15))
 	# Botones
 	for b in _buttons:
 		var c: Vector2 = b["center"]
 		var br: float = b["radius"]
 		var pressed := _is_pressed(b["action"])
-		draw_circle(c, br, Color(1, 1, 1, 0.42 if pressed else 0.2))
-		draw_arc(c, br, 0, TAU, 40, Color(1, 1, 1, 0.5), 3.0)
+		# Estilo de consola (ver UITheme): pantalla azul, aro cian y marca naranja al pulsar
+		draw_circle(c, br, Color(0.04, 0.17, 0.34, 0.62 if pressed else 0.36))
+		draw_arc(c, br, 0, TAU, 48, Color(UITheme.ORANGE if pressed else UITheme.CYAN, 0.75), 3.0, true)
+		draw_arc(c, br + 6, -0.5, 0.5, 12, Color(UITheme.ORANGE, 0.55), 3.0, true)
+		draw_arc(c, br + 6, PI - 0.5, PI + 0.5, 12, Color(UITheme.ORANGE, 0.55), 3.0, true)
 		var ic := Color(1, 1, 1, 0.9)
 		match b["icon"]:
 			"jump":

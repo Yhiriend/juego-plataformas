@@ -1,6 +1,6 @@
 # Plan de diseño de niveles
 
-**La Aprendiz del Relojero** · v1 · 2026-12-06
+**La Aprendiz del Relojero** · v2 · 2026-12-07
 
 Este documento fija cómo se enseña cada mecánica y cómo sube la dificultad de un stage al siguiente. Complementa al GDD (`02-gdd.md`), que define los mundos y las mecánicas.
 
@@ -101,7 +101,80 @@ Cada stage tiene 3 engranajes y un Eco perdido.
 
 ---
 
-## 5. Mundos siguientes (resumen; detalle cuando se diseñen)
+## 5. Torre del Reloj · los mundos de prueba
+
+El Mundo 1 es una escuela: cada stage enseña una cosa y es fácil a propósito. Falta un sitio donde se **demuestre** lo aprendido. La Torre del Reloj es ese sitio: un mundo de retos sin mecánicas nuevas, en el que cada stage pide pensar **y** ejecutar.
+
+### 5.1 Estructura
+- **Un piso de la Torre por mundo.** El Piso 1 (*Pruebas del Bosque*) se abre al vencer al Árbol Ancestral. Cada mundo siguiente añade un piso que se abre al vencer a su jefe.
+- **Cada piso tiene 10 stages:** 6 laterales, 3 **laberintos cenitales** intercalados (stages 2, 5 y 8) y un Guardián al final.
+- **Ritmo:** lateral → laberinto → lateral → lateral → laberinto… Así el jugador alterna "ejecutar" (lateral) y "orientarse y planear" (laberinto), y ningún tipo de reto cansa.
+
+### 5.2 Reglas de diseño de un stage de prueba
+Son las de §1, con estos cambios:
+
+1. **Ninguna mecánica nueva.** Solo se combinan las del mundo que se pone a prueba, **al menos dos a la vez** en cada sala.
+2. **Tres salas por stage**, cada una con un "¡ajá!" y una ejecución exigente, y un checkpoint al empezar cada sala (no dentro).
+3. **Sin pistas.** El título solo da el nombre, no dice qué hacer.
+4. **El orden importa.** Al menos una sala por stage tiene una solución "obvia" que no funciona: hacer las cosas en otro orden, o en la otra época, deja el puzzle sin salida. Para que no sea una trampa injusta, **siempre hay forma de deshacer** (la caja vuelve a su sitio al caer al foso, la semilla se puede replantar, o hay una salida para reintentar la sala).
+5. **Reto 4 o 5** de la curva de §2. Muertes esperadas la primera vez: 4–10.
+6. **Engranajes de maestría:** uno por sala, y cada uno pide hacer la sala "bien" (más rápido, sin tocar un botón, en una sola época, etc.).
+7. **Sello del Relojero** (opcional, para rejugar): terminar el stage sin morir y por debajo de un tiempo objetivo. Se muestra en el menú del mundo.
+
+### 5.3 Laberintos cenitales
+Los laberintos usan la vista cenital del stage de sombra, pero el reto es **orientarse a oscuras y administrar la luz**, no esquivar sombras.
+
+| Elemento | En el mapa | Qué exige |
+|---|---|---|
+| Rejas del Presente | `n` | Abrirlas con el halo encendido. Cuesta energía. |
+| Muros del Pasado | `p` | Cruzarlos **con la luz apagada**, a oscuras y con las sombras cerca. |
+| Puentes sobre el abismo | `=` sobre `_` | Mantener el halo todo el cruce. Si te quedas sin energía, te caes. |
+| Faroles | `L` | El único sitio donde se recarga. Hay pocos y deciden la ruta. |
+| Sombras | `E` | Castigan quedarse a oscuras. Se ahuyentan con el destello. |
+
+**Reglas técnicas de los laberintos:**
+- Tamaño de 31×17 a 39×21 casillas. A oscuras solo se ven unas 2 casillas alrededor de Lía, así que el mapa entero nunca se ve de golpe.
+- **Exigir la mecánica:** sin el halo no se llega a la meta. Si el laberinto tiene muros del Pasado, tampoco se llega sin apagar la luz.
+- **La energía decide la ruta, pero con margen:** con un gasto de 4 por casilla (el máximo real), el mejor camino debe llegar a la meta con al menos 25 de energía de sobra.
+- Una reja o un puente nunca está pegado a un muro del Pasado: entre ellos debe haber una casilla normal para apagar o encender la luz.
+- Los 3 engranajes y el Eco perdido van en **callejones sin salida**; el Eco, además, detrás de una reja o de un muro del Pasado.
+- Ninguna sombra empieza a menos de 5 casillas del inicio ni de un farol.
+- `tests/maze_test.gd` comprueba todo esto sobre el mapa y carga el stage.
+
+### 5.4 Piso 1 · Pruebas del Bosque
+
+Pone a prueba: las Dos Épocas, los peligros de una época, la palanca y el ascensor, el halo, las semillas, las cajas, los botones de época y la persecución.
+
+| # | Stage | Tipo | Combina | El reto (las 3 salas) | Reto | Estado |
+|---|---|---|---|---|---|---|
+| T1 | **El péndulo de espinas** | Lateral | Épocas en el aire + peligros de una época | 1) *Espinas colgantes:* una columna de espinas en cada foso. Hay que cruzarla en la época en que no existe y, en dos de los cinco saltos, volver a cambiar antes de aterrizar (doble cambio en un salto). 2) *El pasillo de lectura:* un túnel de techo bajo (no se puede saltar) con espinas de las dos épocas en el suelo; se cambia de época en los huecos, y los dos últimos huecos son de una sola casilla. Un agujero en el techo lleva a una cámara con un engranaje y el Eco. 3) *La subida del péndulo:* las espinas son de la época de la repisa a la que vas, así que hay que cambiar tarde, ya pasada la columna. | 4 | ✅ Hecho (`t1_pendulo.txt`, test `tests/t1_test.gd`) |
+| T2 | **Laberinto: las rejas** | Cenital | Halo + energía + oscuridad | La meta está tras unas rejas del Presente. El atajo (un pasillo de rejas) cuesta energía; el camino largo cuesta tiempo y sombras. El Eco está tras una reja en un callejón. | 4 | ✅ Hecho (`t2_lab_rejas.txt`) |
+| T3 | **La raíz equivocada** | Lateral | Semillas + cajas + **arrancar brotes** | Nueva regla: en el Pasado, pulsar abajo sobre una semilla plantada la arranca (el árbol desaparece del Presente). 1) Sala 1: la copa alta del árbol es la única escalera al estante de la caja; hay que empujarla en el Pasado hasta el botón del Presente que abre la puerta. 2) Sala 2: la caja tiene que cruzar la rendija de espinas antes de plantar; si plantas primero, la copa tapa el salto y la caja se queda atrás (una caja que cae en espinas vuelve a su origen). 3) Sala 3: la semilla A sirve de escalera para subir al saliente, pero la copa de la semilla B tapa el túnel hacia la meta: hay que volver al Pasado y arrancar B. | 3 | ✅ Hecho (`t3_raiz.txt`, test `tests/t3_test.gd`) |
+| T4 | **El montacargas sin red** | Lateral (escalada) | Palanca + ascensor + épocas | Escalada de 3 tramos sobre un foso de pinchos. En los huecos de los ascensores cuelgan zarzas de una época: hay que cambiar de época **sobre el ascensor en marcha**, y en las filas mixtas (`xzx`, `zxx`, `zzx`) además colocarse en el lado bueno. 1) Palanca normal y 3 filas alternas. 2) **Palanca solo del Pasado** en lo alto de un pilar al que se sube por un escalón del Presente; tras moverla hay que volver al Presente para caer al ascensor a través de una zarza del Pasado. 3) Puente del Pasado hasta una isla con la **palanca solo del Presente**; filas a 3 casillas (cambios seguidos). Engranajes: saltando desde el ascensor en marcha a repisas laterales. Eco: repisa del Pasado sobre el hueco 2. 5 vidas; al morir, palancas y ascensores vuelven a su sitio. | 4 | ✅ Hecho (`t4_montacargas.txt`, test `tests/t4_test.gd`) |
+| T5 | **Laberinto: puentes en la oscuridad** | Cenital | Puentes con luz + muros del Pasado a oscuras | El abismo divide el laberinto. Se cruza un muro del Pasado a oscuras con sombras al lado, después un puente corto con luz, y la meta está en un islote al que se llega por un puente largo en zigzag que sale junto a un farol. | 4 | ✅ Hecho (`t5_lab_puentes.txt`) |
+| T6 | **Pesos y contrapesos** | Lateral | Cajas + botones de época + pila de cajas | 1) *Tres botones, dos cajas:* la salida (Q y W) está lejos de sus botones, así que las dos cajas tienen que sostenerlos. Una va a `q`; la otra se deja sobre la trampilla `E` y cae al botón `w` de la cámara de abajo cuando tú pisas un momento el botón del Presente que la abre (tú eres el tercer peso). 2) *La pila:* las dos cajas se empujan en el Pasado por un túnel de techo bajo hasta una ranura de 2 de hondo. Sobre una caja sola te alcanza la zarza del Presente (de pie) o la del Pasado (al saltar); solo sobre la pila y en el Presente se sube a la repisa. 3) *El hueco:* la caja cae de una losa, cruza un puente del Pasado sobre zarzas del Presente y hay que pararla sobre el botón `e` justo antes del foso; si cae, vuelve a la losa. Engranajes: saltando desde una caja (uno por sala). Eco: en el foso, solo en el Presente. | 5 | ✅ Hecho (`t6_pesos.txt`, test `tests/t6_test.gd`) |
+| T7 | **La carcoma sube** | Lateral (persecución vertical) | Persecución + épocas + ascensor | La carcoma sube desde abajo como un suelo (`@persecucion 1.7 arriba`). 1) *Escalera de épocas:* cinco peldaños en diagonal que alternan Pasado y Presente: se cambia de época en cada salto, en el aire. 2) *El ascensor:* la palanca está al final del último peldaño; se mueve al pasar, sin pararse, y se salta al ascensor junto a la pared, con zarzas de una época en el hueco. El engranaje y el Eco piden colocarse a un lado u otro del ascensor entre dos filas. 3) *Zarzas encima:* plataformas con zarzas del Presente (aterrizar en el Pasado) y del Pasado (aterrizar en el Presente). 5 vidas. | 5 | ✅ Hecho (`t7_carcoma.txt`, test `tests/t7_test.gd`) |
+| T8 | **Laberinto: el corazón de la torre** | Cenital (examen) | Todo lo cenital | Rejas para pasar de la zona de salida al centro, muros del Pasado custodiados por sombras y una bolsa cerrada con el último farol, del que sale un puente de 17 casillas en zigzag con la energía justa. | 5 | ✅ Hecho (`t8_lab_corazon.txt`) |
+| T9 | **El último engranaje** | Lateral | Trampas que delata el Pasado + épocas | El regreso del Bromista, ahora "en serio". 1) *El puente de mentira:* sobre un foso de pinchos, un puente que mezcla suelo falso, suelo que se desmorona, pinchos que saltan y tramos de una sola época: hay que cruzarlo corriendo y cambiando de época sobre la marcha (el Pasado delata las trampas, pero también quita los tramos del Presente). 2) *El bloque que cae:* un bloque cae sobre el botón q que abre la puerta; bajo él hay zarzas del Presente, así que solo se pasa por debajo en el Pasado y sin pararse, o te aplasta. Pisar tú el botón no basta: la puerta se cierra antes de llegar. 3) *La meta que huye:* la meta sale volando a lo alto de una escalada en zigzag con un bloque escondido (golpearlo desde abajo), suelos que se desmoronan y peldaños de las dos épocas. El Eco espera tras dos bloques escondidos. *Cambio sobre el plan:* "usar el bloque como escalón en la otra época" no cabía con el margen de salto (3,2), así que el bloque se usa como peso sobre el botón. 5 vidas. | 5 | ✅ Hecho (`t9_ultimo.txt`, test `tests/t9_test.gd`) |
+| G1 | **Guardián: el Autómata del Péndulo** | Lateral (jefe) | Todo el Bosque | Un autómata cuyo péndulo larguísimo barre el escenario: el brazo es una barra casi vertical que cruza de lado a lado, y la bola pasa baja (por el suelo se pasa por debajo, pero no se puede saltar a su paso). En el Pasado el autómata está en construcción y no ataca: el péndulo se ve en fantasma para saber cuándo volver. Para vencerlo hay que poner sus 3 frenos: una caja sobre cada botón del Presente (tu peso no basta). En cada freno se planta en el Pasado una semilla, se trepa por las copas en el Presente entre dos pasadas del péndulo y se empuja la caja en el Pasado para que caiga al freno. 1) *Izquierda:* cuatro saltos seguidos por las copas, sobre zarzas del Pasado (cambiar de época en una copa te tira a ellas). 2) *Derecha:* copa, andamio del Pasado y copa, con cambios de época en el aire; en el andamio se descansa. 3) *Centro:* una columna que alterna copas y andamios, por donde el brazo cruza en cada vaivén; hay que cambiar en lo alto del salto para no darse con el andamio de encima. Cada freno acelera el péndulo (6 → 5 → 4,5 s por vaivén). 5 vidas, sin engranajes ni Eco (como el jefe del Mundo 1). | 5 | ✅ Hecho (`g1_automata.txt`, test `tests/g1_test.gd`) |
+
+### 5.5 Pisos siguientes (uno por mundo)
+Cada piso tiene la misma estructura (6 laterales, 3 laberintos y un Guardián) y combina lo del mundo nuevo con todo lo anterior. Sus laberintos añaden la mecánica del mundo a la vista cenital:
+
+| Piso | Se abre al vencer | Laberintos (cenital) |
+|---|---|---|
+| 2 · Pruebas del Puerto | Mundo 2 | El agua sube y baja según la época: con el halo, las zonas inundadas del Presente se secan. |
+| 3 · Pruebas de la Fábrica | Mundo 3 | Grabar un eco que sostenga una reja abierta mientras cruzas por otro lado. |
+| 4 · Pruebas del Desierto | Mundo 4 | Objetos dorados (fuera del tiempo) como faros fijos en el laberinto. |
+| 5 · Pruebas de la Ciudad | Mundo 5 | Sombras distintas en cada época: la luz ahuyenta a unas y despierta a otras. |
+| 6 · La cima | Mundo 6 | El halo cambia solo a ritmo de péndulo: hay que moverse al compás. |
+
+### 5.6 Laberintos fuera de la Torre
+Para que la vista cenital no quede solo en la Torre, **cada mundo de la campaña lleva también un stage de laberinto propio** (en el Mundo 1 lo cumple *Madriguera de raíces*). Va en la segunda mitad del mundo y es de reto 3: enseña la versión cenital de la mecánica del mundo antes de que la Torre la ponga a prueba.
+
+---
+
+## 6. Mundos siguientes (resumen; detalle cuando se diseñen)
 
 | Mundo | Regla nueva (GDD) | Cómo se enseña |
 |---|---|---|
@@ -113,7 +186,7 @@ Cada stage tiene 3 engranajes y un Eco perdido.
 
 ---
 
-## 6. Lista de comprobación para cada stage nuevo
+## 7. Lista de comprobación para cada stage nuevo
 
 - [ ] Presenta como mucho **una** idea nueva, y primero en un sitio seguro.
 - [ ] Hay un checkpoint antes de cada reto nuevo.
