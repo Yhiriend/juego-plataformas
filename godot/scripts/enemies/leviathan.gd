@@ -203,6 +203,7 @@ func _break(g: Dictionary) -> void:
 	t.tween_property(n, "scale", Vector3.ONE * 0.001, 0.2)
 	t.tween_callback(n.queue_free)
 	Input.vibrate_handheld(120)
+	Sfx.play("hit", 0.0, 0.0)
 	stage._ring_fx(n.global_position, GILL)
 	_shake_head()
 	_update_hud()

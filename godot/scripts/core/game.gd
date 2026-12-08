@@ -71,6 +71,7 @@ const WORLDS := [
 		{"title": "3 · El eco del Pasado", "path": "res://levels/w3_3_pasado.txt"},
 		{"title": "4 · La torre de engranajes", "path": "res://levels/w3_4_torre.txt"},
 		{"title": "5 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
+		{"title": "6 · Las prensas", "path": "res://levels/w3_6_prensas.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -105,6 +106,7 @@ const LEVELS := [
 	{"title": "Mundo 3 · El eco del Pasado", "path": "res://levels/w3_3_pasado.txt"},
 	{"title": "Mundo 3 · La torre de engranajes", "path": "res://levels/w3_4_torre.txt"},
 	{"title": "Mundo 3 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
+	{"title": "Mundo 3 · Las prensas", "path": "res://levels/w3_6_prensas.txt"},
 ]
 
 var level_path := ""
@@ -136,7 +138,9 @@ func _ready() -> void:
 
 func goto_level(path: String) -> void:
 	level_path = path
-	var mode: String = read_directives(path).get("modo", "lateral")
+	var dirs := read_directives(path)
+	var mode: String = dirs.get("modo", "lateral")
+	Sfx.music(Sfx.music_for_level(path, dirs))
 	get_tree().change_scene_to_file.call_deferred(TOPDOWN_SCENE if mode == "topdown" else SIDE_SCENE)
 
 
@@ -254,10 +258,12 @@ func continue_campaign() -> void:
 
 
 func goto_menu() -> void:
+	Sfx.music("menu")
 	get_tree().change_scene_to_file.call_deferred(MENU_SCENE)
 
 
 func goto_lobby() -> void:
+	Sfx.music("menu")
 	get_tree().change_scene_to_file.call_deferred(LOBBY_SCENE)
 
 

@@ -1,0 +1,25 @@
+@titulo Las prensas: sigue el compás (o páralas con tu eco)
+@ecos
+@compas 2.4
+@prensa_paso -0.24
+; Mundo 3 · 6. Las prensas bajan a compás (tiemblan antes de caer). 0 prensa sin botón;
+; 7 8 9 prensas del canal q w e: mientras su botón está pisado se quedan arriba.
+; Sala 1: prensas sueltas con huecos seguros entre ellas: pasa al ritmo. Engranaje en un hoyo
+;         bajo una prensa. Eco: súbete a la última prensa cuando está abajo, deja que te suba y salta
+;         antes de que te aplaste contra la viga.
+; Sala 2: una ola de 10 prensas que viene hacia ti: sola no se cruza; grábate pisando q.
+; Sala 3: un solo eco: pisa w (prensas arriba) y luego e (puerta E). Cruza cada cosa a su tiempo.
+; #  bloque   q w e  botón   E puerta   S inicio   C checkpoint   G meta   o engranaje   R Eco
+##############################################################
+#                         #               #                # #
+#                         #               #                # #
+#                   #     #               #                # #
+#                   0     #               #                # #
+#     ##############      #  ############ #     ########## # #
+#      0  00  0  0     R  #   7777777777  #      88888888  E #
+#                     ##  #               #                E #
+#                                                          E #
+#                                                          E #
+# S              o      C  q       o     C  w e      o     EG#
+################# ############################################
+##############################################################

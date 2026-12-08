@@ -233,6 +233,7 @@ func _update_hidden(p: Player, alive: bool, feet: Vector3) -> void:
 			p.velocity.y = 0.0
 			p.global_position.y = bottom - Player.HEIGHT - 0.02
 			Input.vibrate_handheld(30)
+			Sfx.play("hit", -6.0)
 			break
 
 
@@ -320,6 +321,7 @@ func _update_drops(delta: float, p: Player, alive: bool, feet: Vector3) -> void:
 						(d["ghost"] as Node3D).queue_free()
 						d["ghost"] = null
 					Input.vibrate_handheld(40)
+					Sfx.play_at("press", body.position, 12.0)
 				body.position.y = ny
 				# Aplasta a Lía si está debajo
 				if alive and absf(feet.x - body.position.x) < half + Player.RADIUS - 0.1 \

@@ -86,6 +86,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	player.echo_recorded.connect(_on_echo_recorded)
 	level.player = player
+	Sfx.listener = player
 	level.allow_uproot = not coop and not directives.has("jefe")
 	level.seed_uprooted.connect(func(index: int) -> void:
 		_ring_fx(level.seed_position(index) + Vector3(0, 0.4, 0), Color(1.0, 0.7, 0.4))
@@ -428,6 +429,7 @@ func _on_goal() -> void:
 		return
 	finished = true
 	player.input_enabled = false
+	Sfx.play("goal", 0.0, 0.0)
 	Game.record_stage(gears, level.gears_total, elapsed)
 	hud.show_results(elapsed, deaths, gears, "Salta para continuar" if Game.stage_key != "" else "Salta para repetir")
 
@@ -591,6 +593,7 @@ func on_coop_finished() -> void:
 	finished = true
 	player.input_enabled = false
 	hud.set_status("", Color.WHITE)
+	Sfx.play("goal", 0.0, 0.0)
 	hud.show_results(elapsed, deaths, gears, "Salta para continuar" if next_coop_level() != "" else "Salta para repetir")
 
 

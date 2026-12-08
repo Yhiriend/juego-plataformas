@@ -100,6 +100,7 @@ func _ready() -> void:
 		player.echo_recorded.connect(_on_echo_recorded)
 	player.global_position = spawn
 	player.died.connect(_on_player_died)
+	Sfx.listener = player
 	player.flashed.connect(_on_flash)
 	checkpoint = spawn
 	for s in shadows:
@@ -361,6 +362,7 @@ func _light_lamp(index: int, announce: bool) -> void:
 	m.emission_enabled = true
 	m.emission = Color(1.0, 0.7, 0.3) * 1.5
 	_ring_fx(d["c"], Color(1.0, 0.8, 0.45))
+	Sfx.play_at("lamp", d["c"])
 	if announce:
 		Net.send_lamp(index)
 		Input.vibrate_handheld(30)
@@ -475,6 +477,7 @@ func _rescue_eco() -> void:
 	(_eco["area"] as Area3D).queue_free()
 	_eco["area"] = null
 	Game.record_eco()
+	Sfx.play("eco", 0.0, 0.0)
 	var holder: Node3D = _eco["holder"]
 	_ring_fx(holder.position, Color(0.75, 0.95, 1.0))
 	hud.set_status("¡Eco perdido rescatado!", Color(0.75, 0.95, 1.0))
@@ -493,6 +496,7 @@ func _remove_gear(index: int) -> bool:
 		return false
 	var g: Dictionary = _gear_nodes[index]
 	_gear_nodes[index] = null
+	Sfx.play("gear")
 	(g["holder"] as Node3D).queue_free()
 	(g["area"] as Area3D).queue_free()
 	return true
@@ -616,6 +620,8 @@ func _update_plates(delta: float) -> void:
 		var down := _on_plate(p)
 		if down != p["down"]:
 			p["down"] = down
+			if down:
+				Sfx.play_at("plate", p["c"])
 			(p["mat"] as StandardMaterial3D).albedo_color = LevelBuilder.CHANNEL_COLORS[p["ch"]].lightened(0.2) if down \
 				else LevelBuilder.CHANNEL_COLORS[p["ch"]].darkened(0.4)
 			(p["mesh"] as Node3D).position.y = 0.03 if down else 0.07
@@ -637,6 +643,7 @@ func _update_plates(delta: float) -> void:
 
 func _set_gate(g: Dictionary, open: bool) -> void:
 	g["open"] = open
+	Sfx.play_at("door", g["c"])
 	(g["shape"] as CollisionShape3D).set_deferred("disabled", open)
 	var bars: Node3D = g["bars"]
 	var t := bars.create_tween()
@@ -843,6 +850,7 @@ func _update_camera(w: float) -> void:
 
 
 func _on_flash(radius: float) -> void:
+	Sfx.play("flash")
 	for s in shadows:
 		var v := s.global_position - player.global_position
 		if Vector2(v.x, v.z).length() <= radius and _line_of_sight(player.global_position, s.global_position):
@@ -875,6 +883,7 @@ func _on_goal() -> void:
 		return
 	finished = true
 	player.input_enabled = false
+	Sfx.play("goal", 0.0, 0.0)
 	Game.record_stage(gears, gears_total, elapsed)
 	hud.show_results(elapsed, deaths, gears, "Luz para continuar" if Game.stage_key != "" else "Luz para repetir")
 
@@ -1063,6 +1072,7 @@ func on_coop_finished() -> void:
 	finished = true
 	player.input_enabled = false
 	hud.set_status("", Color.WHITE)
+	Sfx.play("goal", 0.0, 0.0)
 	hud.show_results(elapsed, deaths, gears, "Botón de luz para continuar" if next_coop_level() != "" else "Botón de luz para repetir")
 
 

@@ -161,7 +161,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var dir := Vector2.ZERO
 	if input_enabled:
-		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		dir = snap8(Input.get_vector("move_left", "move_right", "move_up", "move_down"))
 	var target := Vector3(dir.x, 0, dir.y) * SPEED * (WATER_SPEED if submerged else 1.0)
 	velocity = velocity.move_toward(target, ACCEL * delta)
 	velocity.y = 0.0
@@ -179,6 +179,19 @@ func _physics_process(delta: float) -> void:
 	else:
 		_handle_light(delta)
 	_update_breath(delta)
+
+
+## Solo 8 direcciones (N, NE, E, SE, S, SO, O, NO): con el joystick analógico era fácil
+## desviarse un poco y caer por un lado de un puente o de un camino de baldosas.
+## Conserva la inclinación (empujar poco = andar más despacio).
+const DIRS8 := [Vector2(1, 0), Vector2(0.70710678, 0.70710678), Vector2(0, 1), Vector2(-0.70710678, 0.70710678),
+	Vector2(-1, 0), Vector2(-0.70710678, -0.70710678), Vector2(0, -1), Vector2(0.70710678, -0.70710678)]
+
+
+static func snap8(v: Vector2) -> Vector2:
+	if v.length() < 0.05:
+		return Vector2.ZERO
+	return DIRS8[posmod(roundi(v.angle() / (PI / 4.0)), 8)] * minf(v.length(), 1.0)
 
 
 func _update_breath(delta: float) -> void:
@@ -227,6 +240,7 @@ func _start_recording() -> void:
 	_ring_mat.albedo_color = Color(Echo.COLOR, 0.8)
 	_ring.scale = Vector3(0.7, 1, 0.7)
 	_ring.visible = true
+	Sfx.play("rec_start", -2.0, 0.0)
 
 
 func _stop_recording() -> void:
@@ -235,6 +249,7 @@ func _stop_recording() -> void:
 	recording = false
 	_rec_done = true
 	_ring.visible = false
+	Sfx.play("rec_stop", -2.0, 0.0)
 	if _rec.size() > 10:
 		echo_recorded.emit(_rec.duplicate())
 	_rec.clear()
@@ -332,6 +347,7 @@ func die() -> void:
 	_dead = true
 	velocity = Vector3.ZERO
 	_stop_recording()
+	Sfx.play("death", 0.0, 0.0)
 	halo = 0.0
 	_update_halo_visual()
 	Input.vibrate_handheld(90)

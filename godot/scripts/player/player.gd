@@ -153,13 +153,19 @@ func _physics_process(delta: float) -> void:
 
 	_handle_time_button(delta)
 
+	var vy := velocity.y
+	var was_wet := in_water()
 	move_and_slide()
+	if in_water() != was_wet and absf(vy) > 3.0:
+		Sfx.play("splash", -6.0)
 	position.z = 0.0
 	velocity.z = 0.0
 	_update_breath(delta)
 
 	if is_on_floor() and not _was_on_floor:
 		_squash = Vector2(1.2, 0.8)
+		if vy < -6.0:
+			Sfx.play("land")
 	_was_on_floor = is_on_floor()
 
 	if recording:
@@ -186,6 +192,7 @@ func _land_physics(on_floor: bool, delta: float) -> void:
 		_buffer = 0.0
 		_coyote = 0.0
 		_squash = Vector2(0.8, 1.2)
+		Sfx.play("jump")
 
 	var holding_jump := input_enabled and Input.is_action_pressed("jump")
 	if Input.is_action_just_released("jump") and velocity.y > 0.0:
@@ -310,6 +317,7 @@ func _start_recording() -> void:
 	_echo_frames.clear()
 	_body_mat.albedo_color = RECORD_COLOR
 	Input.vibrate_handheld(30)
+	Sfx.play("rec_start", -2.0, 0.0)
 	recording_changed.emit(true)
 
 
@@ -319,6 +327,7 @@ func _stop_recording() -> void:
 	recording = false
 	_body_mat.albedo_color = BODY_COLOR
 	recording_changed.emit(false)
+	Sfx.play("rec_stop", -2.0, 0.0)
 	if _echo_frames.size() > 10:
 		echo_recorded.emit(_echo_frames.duplicate())
 	# Se mantiene lleno hasta soltar el botón (evita regrabar sin querer)
@@ -340,6 +349,7 @@ func try_switch_era() -> bool:
 		switch_blocked.emit()
 		return false
 	TimeManager.set_era(target)
+	Sfx.play("to_past" if target == TimeManager.Era.PAST else "to_present", -2.0, 0.0)
 	Input.vibrate_handheld(20)
 	era_switched.emit()
 	return true
@@ -382,6 +392,7 @@ func overlaps_solid_of_current_era() -> bool:
 
 func _blocked_feedback() -> void:
 	Input.vibrate_handheld(70)
+	Sfx.play("hit", -6.0)
 	var t := create_tween()
 	t.tween_property(_body_mat, "albedo_color", Color(1, 0.25, 0.25, 0.7), 0.05)
 	t.tween_property(_body_mat, "albedo_color", BODY_COLOR, 0.25)
@@ -462,6 +473,7 @@ func die() -> void:
 	_dead = true
 	velocity = Vector3.ZERO
 	_visual.visible = false
+	Sfx.play("death", 0.0, 0.0)
 	if recording:
 		_stop_recording()
 	Input.vibrate_handheld(90)

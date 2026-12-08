@@ -130,6 +130,7 @@ func _break(core: Dictionary) -> void:
 	t.tween_property(n, "scale", Vector3.ONE * 0.001, 0.2)
 	t.tween_callback(n.queue_free)
 	Input.vibrate_handheld(120)
+	Sfx.play("hit", 0.0, 0.0)
 	stage._ring_fx(n.global_position, CORE_COLOR)
 	_shake_face()
 	if broken >= _cores.size():

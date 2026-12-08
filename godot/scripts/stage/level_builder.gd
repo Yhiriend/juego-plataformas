@@ -107,6 +107,8 @@ var eco_pos := Vector3.INF
 var traps: Traps
 ## Barriles y medusas del Mundo 2 (dependen del nivel del agua).
 var tide: Tide
+## Prensas del Mundo 3 (`0 7 8 9`).
+var presses: Presses
 var goal_pos := Vector3.INF
 var _goal_nodes: Dictionary = {}   # {holder, area, mat}
 var _fake_goal_pos := Vector3.INF
@@ -129,6 +131,10 @@ func build(path: String) -> void:
 	add_child(traps)
 	tide = Tide.new(self)
 	add_child(tide)
+	presses = Presses.new(self)
+	presses.period = float(dirs.get("compas", "2.4"))
+	presses.step = float(dirs.get("prensa_paso", "0"))
+	add_child(presses)
 	_lines = lines
 	var h := lines.size()
 	max_y = h
@@ -237,6 +243,10 @@ func _make_single(ch: String, col: int, y: float) -> void:
 			traps.add_hidden(Vector3(col, y, 0))
 		"X":
 			_fake_goal_pos = Vector3(col, y, 0)
+		"0":
+			presses.add(Vector3(col, y, 0), -1)
+		"7", "8", "9":
+			presses.add(Vector3(col, y, 0), Presses.CHARS.find(ch))
 		_:
 			if ch != " " and PLATE_CHARS.contains(ch):
 				_plate(feet, PLATE_CHARS.find(ch), -1)
@@ -300,6 +310,7 @@ func _checkpoint(feet: Vector3) -> void:
 			var t := flag.create_tween()
 			t.tween_property(flag, "scale", Vector3.ONE * 2.7, 0.1)
 			t.tween_property(flag, "scale", Vector3.ONE * 2.3, 0.2)
+			Sfx.play("checkpoint", 0.0, 0.0)
 			checkpoint_reached.emit(feet))
 
 
@@ -408,6 +419,7 @@ func remove_gear(index: int) -> bool:
 	var g: Dictionary = _gears[index]
 	_gears[index] = null
 	var holder: Node3D = g["holder"]
+	Sfx.play("gear")
 	var t := holder.create_tween()
 	t.tween_property(holder, "scale", Vector3.ONE * 1.8, 0.12)
 	t.tween_property(holder, "scale", Vector3.ONE * 0.001, 0.12)
@@ -444,6 +456,7 @@ func rescue_eco() -> bool:
 	(_eco["area"] as Area3D).queue_free()
 	_eco["area"] = null
 	var holder: Node3D = _eco["holder"]
+	Sfx.play("eco", 0.0, 0.0)
 	var t := holder.create_tween().set_parallel()
 	t.tween_property(holder, "position:y", holder.position.y + 2.5, 0.8).set_ease(Tween.EASE_IN)
 	t.tween_property(holder, "scale", Vector3(0.3, 2.0, 0.3), 0.8)
@@ -620,6 +633,8 @@ func _plate_on(ch: int) -> bool:
 
 func _refresh_plate(ch: int) -> void:
 	var on := _plate_on(ch)
+	if on and not _plate_mats[ch].is_empty():
+		Sfx.play("plate")
 	for m in _plate_mats[ch]:
 		var sm: StandardMaterial3D = m
 		sm.albedo_color = CHANNEL_COLORS[ch] if on else CHANNEL_COLORS[ch].darkened(0.4)
@@ -657,6 +672,7 @@ func _set_door(d: Dictionary, open: bool) -> void:
 	if d["open"] == open:
 		return
 	d["open"] = open
+	Sfx.play_at("door", d["center"])
 	var cs: CollisionShape3D = d["shape"]
 	cs.set_deferred("disabled", open)
 	var mi: MeshInstance3D = d["mesh"]
@@ -1127,6 +1143,7 @@ func set_lever(ch: int, on: bool, animate: bool) -> void:
 		var target := deg_to_rad(-35 if on else 35)
 		if animate:
 			pivot.create_tween().tween_property(pivot, "rotation:z", target, 0.15)
+			Sfx.play_at("lever", pivot.global_position)
 		else:
 			pivot.rotation.z = target
 	_refresh_plate(ch)

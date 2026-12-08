@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 Game="*res://scripts/core/game.gd"
 TimeManager="*res://scripts/core/time_manager.gd"
 Net="*res://scripts/core/net.gd"
+Sfx="*res://scripts/core/sfx.gd"
 
 [display]
 

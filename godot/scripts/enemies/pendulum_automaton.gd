@@ -207,6 +207,7 @@ func _set_brake(ch: int, crate: int) -> void:
 	_clamp_visual(pos)
 	stage._ring_fx(pos, BRASS)
 	Input.vibrate_handheld(120)
+	Sfx.play("hit", 0.0, 0.0)
 	if brakes >= _channels.size():
 		_win()
 	else:

@@ -4,6 +4,7 @@ extends Control
 ##   campaña    → un mundo por tarjeta, con su progreso
 ##   mundo      → los stages en cuadrícula (número, nombre, engranajes, Eco y mejor tiempo)
 ##   prototipos → botones en dos columnas
+##   sonido     → volumen de la música y de los efectos
 
 const GOLD := UITheme.GOLD
 const DIM := UITheme.TEXT_DIM
@@ -16,6 +17,7 @@ var _share_status: Label
 func _ready() -> void:
 	if Net.is_coop():
 		Net.leave()
+	Sfx.music("menu")
 	theme = UITheme.get_theme()
 	add_child(UITheme.background())
 	var center := CenterContainer.new()
@@ -34,6 +36,8 @@ func _ready() -> void:
 			_campaign_page()
 		"prototipos":
 			_prototypes_page()
+		"sonido":
+			_sound_page()
 		_:
 			_main_page()
 
@@ -43,7 +47,7 @@ func _process(_delta: float) -> void:
 		match Game.menu_page:
 			"mundo":
 				_campaign_page()
-			"campana", "prototipos":
+			"campana", "prototipos", "sonido":
 				_main_page()
 
 
@@ -201,9 +205,10 @@ func _main_page() -> void:
 	_tile_label(t[1], "Cooperativo", 30, UITheme.TEXT)
 	_tile_label(t[1], "2 teléfonos · misma Wi-Fi", 20, DIM)
 	var small := _row(18)
-	_button("Prototipos", _prototypes_page, Vector2(300 if Share.available() else 400, 64), small)
+	_button("Prototipos", _prototypes_page, Vector2(230 if Share.available() else 400, 64), small)
+	_button("Sonido", _sound_page, Vector2(200, 64), small)
 	if Share.available():
-		_button("Compartir el juego por WhatsApp", _share, Vector2(618, 64), small, "ShareButton")
+		_button("Compartir por WhatsApp", _share, Vector2(470, 64), small, "ShareButton")
 		_share_status = _label("", 20, DIM)
 		_share_status.visible = false
 		# Prueba desde la PC (MIUI no deja simular toques): crear el archivo y abrir el juego
@@ -351,6 +356,65 @@ func _prototypes_page() -> void:
 			first = b
 	_button("← Volver", _main_page, Vector2(320, 60))
 	first.grab_focus.call_deferred()
+
+
+func _sound_page() -> void:
+	_clear()
+	Game.menu_page = "sonido"
+	_box.add_child(UITheme.title("Sonido", 44))
+	var first := _volume_row("Música", Sfx.music_volume,
+		func(v: float) -> void: Sfx.set_volumes(v, Sfx.sfx_volume))
+	var fx := _volume_row("Efectos", Sfx.sfx_volume,
+		func(v: float) -> void: Sfx.set_volumes(Sfx.music_volume, v))
+	fx.drag_ended.connect(func(_changed: bool) -> void: Sfx.play("gear"))   # para oír cómo queda
+	_button("← Volver", _main_page, Vector2(320, 60))
+	first.grab_focus.call_deferred()
+
+
+## Fila con nombre, deslizador (0-100 %) y porcentaje. `changed` recibe 0..1.
+func _volume_row(text: String, value: float, changed: Callable) -> HSlider:
+	var r := _row(20)
+	var l := _label(text, 30, UITheme.TEXT, r)
+	l.custom_minimum_size.x = 170
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var s := HSlider.new()
+	s.min_value = 0
+	s.max_value = 100
+	s.step = 5
+	s.value = roundf(value * 20.0) * 5.0
+	s.custom_minimum_size = Vector2(480, 64)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.add_theme_icon_override("grabber", _knob(UITheme.CYAN))
+	s.add_theme_icon_override("grabber_highlight", _knob(UITheme.ORANGE))
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.08, 0.12, 0.2)
+	track.set_corner_radius_all(6)
+	track.content_margin_top = 6
+	track.content_margin_bottom = 6
+	s.add_theme_stylebox_override("slider", track)
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = Color(UITheme.CYAN, 0.7)
+	s.add_theme_stylebox_override("grabber_area", fill)
+	s.add_theme_stylebox_override("grabber_area_highlight", fill)
+	r.add_child(s)
+	var pct := _label("%d %%" % int(s.value), 26, DIM, r)
+	pct.custom_minimum_size.x = 100
+	s.value_changed.connect(func(v: float) -> void:
+		pct.text = "%d %%" % int(v)
+		changed.call(v / 100.0))
+	return s
+
+
+## Pomo redondo del deslizador (grande, para el dedo).
+func _knob(c: Color) -> ImageTexture:
+	var n := 40
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length()
+			var a := clampf(n * 0.5 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(c.lightened(0.2) if d < n * 0.3 else c, a))
+	return ImageTexture.create_from_image(img)
 
 
 func _fmt(t: float) -> String:
