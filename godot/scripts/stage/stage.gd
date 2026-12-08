@@ -152,6 +152,10 @@ func _ready() -> void:
 		boss = Leviathan.new()
 		add_child(boss)
 		boss.setup(self)
+	elif directives.get("jefe", "") == "relojero" and not coop:
+		boss = ClockMaster.new()
+		add_child(boss)
+		boss.setup(self)
 	if directives.has("taller") and not coop:
 		_build_taller()
 	if coop:

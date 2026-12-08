@@ -73,6 +73,7 @@ const WORLDS := [
 		{"title": "5 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
 		{"title": "6 · Las prensas", "path": "res://levels/w3_6_prensas.txt"},
 		{"title": "7 · ¡La cadena de montaje!", "path": "res://levels/w3_7_cadena.txt"},
+		{"title": "Jefe · El Maestro Relojero", "path": "res://levels/w3_jefe.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -109,6 +110,7 @@ const LEVELS := [
 	{"title": "Mundo 3 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
 	{"title": "Mundo 3 · Las prensas", "path": "res://levels/w3_6_prensas.txt"},
 	{"title": "Mundo 3 · ¡La cadena de montaje!", "path": "res://levels/w3_7_cadena.txt"},
+	{"title": "Mundo 3 · Jefe: el Maestro Relojero", "path": "res://levels/w3_jefe.txt"},
 ]
 
 var level_path := ""

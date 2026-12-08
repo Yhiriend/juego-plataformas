@@ -1,0 +1,28 @@
+@titulo El Maestro Relojero
+@jefe relojero
+@ecos
+@vidas 5
+; Jefe del Mundo 3. Rompe sus 3 muelles de cuerda (K) tocándolos; ninguno se alcanza sola.
+; El Maestro copia tus ecos: una copia de cuerda recorre el mismo camino que tu eco, un poco
+; después, y mata al tocarla. Además deja caer engranajes donde estás (una sombra avisa).
+; Muelle 1: súbete a la cabeza de tu eco.
+; Muelle 2: un eco para dos cosas: escalón al pie del andamio y después pisa q (abre la jaula).
+; Al soltar, vuelve corriendo al eco antes de que eche a andar: la copia viene detrás por el mismo camino.
+; Muelle 3: sube a la torre y grábate de pie en ella: desde la cabeza del eco llegas a la mano.
+; #  bloque   q  botón   Q  reja   K  muelle   F  cara del Maestro   S  inicio
+##############################################
+#                                     ########
+#                                     ########
+#                                     ########
+#                              K      ########
+#                 # K #               ########
+#                 #   #               ##F#####
+#                 #QQQ#               ########
+#       K                             ########
+#                                     ########
+#                #######       ##     ########
+#                              ##     ########
+#                           #  ##     ########
+#   S         q             #  ##     ########
+##############################################
+##############################################
