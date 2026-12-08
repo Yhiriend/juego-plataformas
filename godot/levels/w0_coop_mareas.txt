@@ -1,0 +1,28 @@
+@titulo Dos mareas: tú nadas, yo camino
+@coop
+@agua 8 1
+@coop_siguiente res://levels/w0_coop_prensas.txt
+; Cooperativo. Jugador 1 = Presente, jugador 2 = Pasado. El agua solo está en el Presente:
+; la del Presente nada (llega alto); la del Pasado camina por el fondo seco (pasa por abajo).
+; 1) La del Presente nada a la repisa y pisa 4: se abre Q. La del Pasado cruza y pisa 1
+;    para que la del Presente pase.
+; 2) Un muro de 6: la del Presente lo salta desde el agua y pisa 6 en la repisa: se abre E abajo.
+; 3) El dique: la del Pasado pasa por el hueco del fondo (en el Presente está tapado, n) y antes
+;    pisa 2: se abre W a la altura del agua para la del Presente.
+; Las dos tienen que llegar a la meta G, arriba de la escalera.
+; #  compartido   n  PRESENTE   1 2 3 botones del PASADO   4 5 6 del PRESENTE (abren Q W E)
+; S inicio   C checkpoint   G meta   o engranaje
+####################################################
+#         Q                     #                  #
+#         Q                     #                  #
+#         Q     o               W                  #
+#         Q                     W                  #
+#    4    Q            6        W           G      #
+#   ###   Q         #  ##       W        #######   #
+#         Q         #           #       ########   #
+#         Q         #           #      #########   #
+#         Q         E           n     ##########   #
+#         Q         E           n o  ###########   #
+# S       Q 1 C     E     C 2   n   ############   #
+####################################################
+####################################################

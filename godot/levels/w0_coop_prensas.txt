@@ -1,0 +1,21 @@
+@titulo Prensas a cuatro manos
+@coop
+@compas 2.4
+; Cooperativo. Jugador 1 = Presente, jugador 2 = Pasado. Dos pasillos de prensas sobre cintas
+; que llevan hacia atrás: a ritmo no se cruzan. Mientras alguien pisa su botón, las prensas de
+; ese canal suben y se quedan arriba.
+; 1) La del Presente pisa 4 (prensas 7): cruza la del Pasado, que pisa 1 al otro lado.
+; 2) Al revés: la del Pasado pisa 2 (prensas 8), cruza la del Presente y pisa 5 al otro lado.
+; #  compartido   {  cinta hacia la izquierda   7 8  prensas de los canales q w
+; 1 2 3 botones del PASADO   4 5 6 del PRESENTE   S inicio   C checkpoint   G meta   o engranaje
+####################################################
+#                                                  #
+#                                                  #
+#                                                  #
+#                                                  #
+#          ##########       ##########             #
+#     o     77777777         88888888      o       #
+#                                                  #
+# S      4            1 C 2            5 C    G    #
+############{{{{{{{{#########{{{{{{{{###############
+####################################################

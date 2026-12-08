@@ -1,5 +1,6 @@
 @titulo La torre: súbela tú a ella
 @coop
+@coop_siguiente res://levels/w0_coop_mareas.txt
 @ascensor_q 6
 @ascensor_w 6
 @ascensor_e 6

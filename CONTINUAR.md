@@ -34,6 +34,10 @@
   - `w0_coop_sombra`: stage de sombra cooperativo. Ver la sección siguiente.
   - `w0_coop_causa`: causalidad. Ver la sección "Causalidad".
   - `w0_coop_ecos`: ecos para dos. Un eco sostiene el único botón de la puerta. En el muro alto, el eco de la Lía del Pasado sobre su pedestal es el escalón de las dos; la del Presente no puede cruzarlo sola ni con su propio eco, y eso está comprobado por simulación.
+  - `w0_coop_torre`: escalada con ascensores; cada una pisa el botón de su época para subir a la otra (`tests/run_torre_test.sh`).
+  - `w0_coop_mareas` (F, `@agua 8 1`): el agua solo está en el Presente. La del Presente nada hasta botones altos y salta un muro de 6 desde el agua; la del Pasado camina por el fondo seco y pasa el dique por un hueco que en el Presente está tapado (`n`). Se abren Q, E y W por turnos.
+  - `w0_coop_prensas` (G, `@compas 2.4`): dos pasillos de prensas sobre cintas `{` en contra, que a ritmo no se cruzan (comprobado con 12 intentos a distintas fases). Mientras una pisa el botón del canal, las prensas quedan arriba para la otra; al revés en el segundo pasillo. Las prensas y las cintas funcionan en coop sin red propia: cada teléfono simula las suyas y el bloqueo llega por los botones combinados.
+  - Orden con `@coop_siguiente`: A → B → C → D, y E → F → G. Test de F y G: `tests/run_coop_fg_test.sh [mareas|prensas]` (dos procesos).
 - **Sombra cooperativa** (`w0_coop_sombra`, vista cenital):
   - **La Lía del Presente lleva el farol.** Juega como en solo, con el halo, el destello y las sombras. Simula las sombras y envía sus posiciones a la guía.
   - **La Lía del Pasado es la guía.**

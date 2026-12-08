@@ -12,6 +12,8 @@ const COOP_LEVELS := [
 	{"title": "C · Sombra: guíala en la oscuridad", "path": "res://levels/w0_coop_sombra.txt"},
 	{"title": "D · Causalidad: lo que siembras", "path": "res://levels/w0_coop_causa.txt"},
 	{"title": "E · La torre: súbela tú a ella", "path": "res://levels/w0_coop_torre.txt"},
+	{"title": "F · Dos mareas: tú nadas, yo camino", "path": "res://levels/w0_coop_mareas.txt"},
+	{"title": "G · Prensas a cuatro manos", "path": "res://levels/w0_coop_prensas.txt"},
 ]
 
 ## Mundos de la campaña (Fase 3: primero niveles con cubos, el arte después).
