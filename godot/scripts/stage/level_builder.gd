@@ -27,7 +27,7 @@ const CHANNEL_COLORS := [Color(0.95, 0.45, 0.35), Color(0.5, 0.85, 0.45), Color(
 const DOOR_CLOSE_DELAY := 0.25
 
 const DEPTH := 2.0
-const MERGEABLE := "#pngt^xzauiyf!VBm><)(AU"
+const MERGEABLE := "#pngt^xzauiyf!VBm><)(AU}{"
 const LEVER_CHARS := "jkl"     # palanca del canal q w e (se queda puesta)
 const ELEVATOR_CHARS := "uiy"  # ascensor del canal q w e
 const ELEVATOR_SPEED := 3.0
@@ -107,8 +107,9 @@ var eco_pos := Vector3.INF
 var traps: Traps
 ## Barriles y medusas del Mundo 2 (dependen del nivel del agua).
 var tide: Tide
-## Prensas del Mundo 3 (`0 7 8 9`).
+## Prensas del Mundo 3 (`0 7 8 9`) y cintas transportadoras (`} {`).
 var presses: Presses
+var belts: Belts
 var goal_pos := Vector3.INF
 var _goal_nodes: Dictionary = {}   # {holder, area, mat}
 var _fake_goal_pos := Vector3.INF
@@ -135,6 +136,8 @@ func build(path: String) -> void:
 	presses.period = float(dirs.get("compas", "2.4"))
 	presses.step = float(dirs.get("prensa_paso", "0"))
 	add_child(presses)
+	belts = Belts.new(self)
+	add_child(belts)
 	_lines = lines
 	var h := lines.size()
 	max_y = h
@@ -216,6 +219,8 @@ func _make_run(ch: String, col: int, length: int, y: float) -> void:
 			tide.add_current(center, length, Vector2(0, 1), TimeManager.Era.PRESENT)
 		"U":
 			tide.add_current(center, length, Vector2(0, 1), TimeManager.Era.PAST)
+		"}", "{":
+			belts.add(center, length, 1.0 if ch == "}" else -1.0)
 
 
 func _make_single(ch: String, col: int, y: float) -> void:

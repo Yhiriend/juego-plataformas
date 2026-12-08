@@ -4,6 +4,7 @@ extends Node3D
 ## derecha. Si alcanza a Lía, vuelve al último checkpoint y el muro retrocede con ella.
 ## Con `@persecucion <velocidad> arriba` es una escalada: la carcoma sube desde abajo como un suelo.
 ## Con `@persecucion <velocidad> ola` es el tsunami del Mundo 2: el mismo muro, con aspecto de ola.
+## Con `@persecucion <velocidad> cadena` es la cadena de montaje del Mundo 3: metal y engranajes.
 
 const START_DELAY := 1.2   # segundos antes de empezar a avanzar
 const BEHIND := 9.0        # distancia a la que reaparece detrás de Lía
@@ -17,11 +18,13 @@ var speed := 4.0
 var front := 0.0           # x del frente del muro (y si es vertical)
 var vertical := false
 var wave := false          # aspecto de ola (antes de setup)
+var chain := false         # aspecto de cadena de montaje (antes de setup)
 var stage: Node3D
 var _wait := START_DELAY
 var _body: MeshInstance3D
 var _edge_mat: StandardMaterial3D
 var _chunks: Array[Node3D] = []
+var _gears: Array[Node3D] = []
 
 
 ## Vertical: la carcoma sube desde debajo de `start_y` ocupando el ancho `width` del stage.
@@ -73,8 +76,9 @@ func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
 	_body.mesh = bm
 	_body.position = Vector3(-15.0, height * 0.5, 0)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = WAVE if wave else COLOR
-	m.roughness = 0.2 if wave else 1.0
+	m.albedo_color = WAVE if wave else (Color(0.3, 0.3, 0.34) if chain else COLOR)
+	m.roughness = 0.2 if wave else (0.4 if chain else 1.0)
+	m.metallic = 0.7 if chain else 0.0
 	if wave:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_body.material_override = m
@@ -85,7 +89,7 @@ func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
 	edge.mesh = em
 	edge.position = Vector3(0, height * 0.5, 0)
 	_edge_mat = StandardMaterial3D.new()
-	var ec := FOAM if wave else EDGE
+	var ec := FOAM if wave else (Color(1.0, 0.55, 0.15) if chain else EDGE)
 	_edge_mat.albedo_color = ec
 	_edge_mat.emission_enabled = true
 	_edge_mat.emission = ec * (0.4 if wave else 0.8)
@@ -96,7 +100,17 @@ func setup(st: Node3D, spd: float, start_x: float, height: float) -> void:
 	if wave:
 		cm = StandardMaterial3D.new()
 		cm.albedo_color = FOAM
-	for i in (16 if wave else 9):
+	if chain:
+		# Engranajes que giran en el frente
+		var y := 0.6
+		while y < height + 1.0:
+			var gear := Node3D.new()
+			gear.add_child(Art.gear(randf_range(0.5, 0.8), 0.3))
+			gear.position = Vector3(randf_range(-0.3, 0.1), y, randf_range(-0.6, 0.6))
+			add_child(gear)
+			_gears.append(gear)
+			y += randf_range(0.9, 1.4)
+	for i in (16 if wave else (0 if chain else 9)):
 		var c := MeshInstance3D.new()
 		var cb := BoxMesh.new()
 		cb.size = Vector3.ONE * randf_range(0.25, 0.55)
@@ -113,6 +127,8 @@ func _physics_process(delta: float) -> void:
 	for c in _chunks:
 		c.rotate_z(delta * 3.0)
 		c.rotate_x(delta * 2.0)
+	for i in _gears.size():
+		_gears[i].rotate_z(delta * (4.0 if i % 2 else -4.0))
 	_edge_mat.emission_energy_multiplier = 0.8 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
 	if stage.finished or p.is_dead() or p.rewinding:
 		return
@@ -139,6 +155,12 @@ func pull_back(pos: Vector3, pause := 0.0) -> void:
 		front = minf(front, pos.x - BEHIND * 0.6)
 		position.x = front
 	_wait = maxf(_wait, pause)
+
+
+## Cadena de montaje: al pasar una bandera, el muro retrocede hasta quedar a BEHIND (si estaba más cerca).
+func back_off(pos: Vector3) -> void:
+	front = minf(front, pos.x - BEHIND)
+	position.x = front
 
 
 func reset_to(pos: Vector3) -> void:

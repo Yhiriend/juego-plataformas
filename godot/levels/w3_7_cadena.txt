@@ -1,0 +1,23 @@
+@titulo ¡La cadena de montaje! Corre, y que tu eco abra el paso
+@ecos
+@persecucion 3.0 cadena
+; Mundo 3 · 7. Persecución: la cadena de montaje avanza; si te alcanza, vuelves al checkpoint.
+; Al tocar una bandera, la cadena retrocede (cada tramo empieza con el mismo margen).
+; }  cinta hacia la derecha   {  cinta hacia la izquierda (llevan a Lía; el eco repite lo grabado)
+; Tramo 1: cintas a favor y en contra.
+; Tramo 2: el botón q está lejos de la puerta: grábate un instante encima y corre.
+; Tramo 3: un muro de 4: grábate al pie, apártate y súbete a la cabeza de tu eco.
+; Tramo 4: un solo eco: primero escalón al pie del muro y después pisa w (la puerta está tras el muro).
+; #  bloque   q w  botón   Q W  puerta   S inicio   C checkpoint   G meta   o engranaje   R Eco
+####################################################################################
+#                                         #                               #        #
+#                                         #             R                 #        #
+#                                         #            ##                 #        #
+#                                         #                               #        #
+#                                         #                               #        #
+#                                         Q         ##            ##      W        #
+#                        o                Q      o  ##            ##  o   W        #
+#                                         Q         ##            ##      W        #
+# S                            C  q       Q  C      ##    C   w   ##      W     G  #
+#####}}}}}}}}}}}}###{{{{{{{{{{######{{{{{{#####}}}}}################{{{{{{##########
+####################################################################################

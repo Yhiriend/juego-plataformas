@@ -155,7 +155,14 @@ func _physics_process(delta: float) -> void:
 
 	var vy := velocity.y
 	var was_wet := in_water()
+	var vx := velocity.x
+	var belt := _belt_speed()
+	velocity.x += belt
 	move_and_slide()
+	if belt != 0.0:
+		# La cinta mueve a Lía pero no se suma a su propia velocidad (contra un muro, solo se anula
+		# lo que empuja hacia él: alejarse caminando siempre funciona)
+		velocity.x = 0.0 if is_on_wall() and signf(vx) == -signf(get_wall_normal().x) else vx
 	if in_water() != was_wet and absf(vy) > 3.0:
 		Sfx.play("splash", -6.0)
 	position.z = 0.0
@@ -414,6 +421,18 @@ func _push_history() -> void:
 	})
 	if _history.size() > HISTORY_FRAMES:
 		_history.pop_front()
+
+
+## Velocidad de la cinta transportadora que Lía pisa (0 si no está sobre una).
+func _belt_speed() -> float:
+	if not is_on_floor():
+		return 0.0
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_collider() as Node
+		if c.get_normal().y > 0.7 and n != null and n.has_meta("belt"):
+			return float(n.get_meta("belt"))
+	return 0.0
 
 
 ## Suelo firme que no sea un eco ni esté junto a un peligro.

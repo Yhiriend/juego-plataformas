@@ -117,6 +117,7 @@ func _ready() -> void:
 		var args: PackedStringArray = str(directives["persecucion"]).split(" ", false)
 		var spd := float(args[0]) if args.size() > 0 else 4.0
 		chase.wave = args.size() > 1 and args[1] == "ola"
+		chase.chain = args.size() > 1 and args[1] == "cadena"
 		if args.size() > 1 and args[1] == "arriba":
 			chase.setup_vertical(self, spd, level.spawn.y, level.max_x)
 		else:
@@ -354,6 +355,8 @@ func _on_eco() -> void:
 func _on_checkpoint(pos: Vector3) -> void:
 	checkpoint_pos = pos
 	checkpoint_era = TimeManager.era
+	if chase and chase.chain:
+		chase.back_off(pos)   # la cadena de montaje: cada tramo empieza con el mismo margen
 
 
 func _on_echo_recorded(frames: Array) -> void:

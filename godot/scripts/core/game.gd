@@ -72,6 +72,7 @@ const WORLDS := [
 		{"title": "4 · La torre de engranajes", "path": "res://levels/w3_4_torre.txt"},
 		{"title": "5 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
 		{"title": "6 · Las prensas", "path": "res://levels/w3_6_prensas.txt"},
+		{"title": "7 · ¡La cadena de montaje!", "path": "res://levels/w3_7_cadena.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -107,6 +108,7 @@ const LEVELS := [
 	{"title": "Mundo 3 · La torre de engranajes", "path": "res://levels/w3_4_torre.txt"},
 	{"title": "Mundo 3 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
 	{"title": "Mundo 3 · Las prensas", "path": "res://levels/w3_6_prensas.txt"},
+	{"title": "Mundo 3 · ¡La cadena de montaje!", "path": "res://levels/w3_7_cadena.txt"},
 ]
 
 var level_path := ""
