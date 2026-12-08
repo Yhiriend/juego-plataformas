@@ -18,9 +18,9 @@
 #                                              W       #
 #             o                                W       #
 #                           o                  W       #
-#           ppp ###                            W       #
+#            ppp###                            W       #
 #               ###                            W       #
-#       ppp   aa###  pp       ##               W       #
+#        ppp  aa###  pp       ##               W       #
 #               ###           ##               W  o    #
 #    ppp  aaa   ###pp         ##               W       #
 # S          s  ###   C b     ##   C b    5    W    G  #

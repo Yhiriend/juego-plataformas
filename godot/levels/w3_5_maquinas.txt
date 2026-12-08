@@ -1,0 +1,25 @@
+@modo topdown
+@ecos
+@titulo La sala de máquinas: el eco sostiene la reja
+; Mundo 3 · 5. Vista cenital: columna = X, fila = Z. Mantener ⌛ graba un eco (hasta 5 s) que repite
+; el camino en bucle y pisa botones. Una reja está abierta mientras alguien pisa su botón.
+; Sala 1: el botón q está lejos de la reja: grábate pisándolo.
+; Sala 2: dos rejas seguidas y un solo eco: grábate pisando q y después w (y cruza cada reja a su tiempo).
+; Sala 3: el botón e está dentro de un armario cuya reja abre w. Con un eco en w, entra grabando
+;         otro eco que vaya de w a e (el viejo sigue mientras grabas); sal cuando vuelva a estar en w.
+; Los canales se repiten entre salas, pero solo hay un eco: grabar otro borra el anterior.
+; #  muro   q w e  botón   Q W E  reja (con @ecos, E no es una sombra)   S inicio   G meta
+; o engranaje   R Eco perdido
+##############################################
+#           #      #  o#  #      #      o#   #
+# q         #      #   #  #  w   W    e  #   #
+#           #      # ###  #      #########   #
+#########   #      #      #              #   #
+#           #      #      #              #   #
+#           Q      Q      W              #   #
+# S         #      #      #              #   #
+#           #      #      #              E G #
+#      ##Q###      #      #              #   #
+#      #    #      #      #      ###E#####   #
+#      #  o # qw   #      #      #   R   #   #
+##############################################

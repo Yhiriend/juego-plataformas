@@ -8,14 +8,19 @@ extends CharacterBody3D
 ##  - Toque corto: destello que aturde a las sombras cercanas.
 ##  - Agua (Mundo 2, casillas `~`): sin luz se va más despacio y se gasta el aire; el halo
 ##    (el Pasado) seca el agua alrededor y deja respirar. El stage pone `submerged`.
+##  - Ecos (Mundo 3, `@ecos`): no hay halo; mantener el botón graba un eco (hasta 5 s) y al
+##    soltarlo el eco repite el camino en bucle (ver TopDownEcho).
 
 signal died
 signal flashed(radius: float)
 signal pinged   # guía (coop): tocar el botón manda una señal
+signal echo_recorded(frames: Array)
 
 ## Cooperativo: la Lía del Pasado es la GUÍA. No lleva farol (en su época la cueva estaba
 ## iluminada): el botón solo manda señales.
 var guide := false
+## Stage con ecos: el botón graba en vez de encender el halo.
+var echoes := false
 
 const SPEED := 3.0
 const ACCEL := 22.0
@@ -46,6 +51,10 @@ var halo := 0.0                # radio actual del halo del tiempo (0 = apagado)
 var holding := false
 var submerged := false         # lo pone el stage: en agua y sin luz
 var breath := BREATH
+var recording := false
+var _time_held := 0.0
+var _rec: Array = []      # {pos, rot}
+var _rec_done := false    # grabación terminada (por tiempo): no empezar otra hasta soltar
 
 var _press_time := 0.0
 var _flash_cd := 0.0
@@ -165,7 +174,10 @@ func _physics_process(delta: float) -> void:
 		if _anim.current_animation != want:
 			_anim.play(want, 0.12)
 
-	_handle_light(delta)
+	if echoes:
+		_handle_echo(delta)
+	else:
+		_handle_light(delta)
 	_update_breath(delta)
 
 
@@ -191,6 +203,45 @@ func _update_breath(delta: float) -> void:
 	_breath_label.modulate = Color(1.0, 0.5, 0.45) if breath < 1.5 else Color(0.75, 0.95, 1.0)
 	if breath <= 0.0:
 		die()
+
+
+func _handle_echo(delta: float) -> void:
+	if recording:
+		_rec.append({"pos": global_position, "rot": _visual.rotation.y})
+		if _rec.size() >= Player.ECHO_MAX_FRAMES:
+			_stop_recording()
+	if input_enabled and Input.is_action_pressed("time"):
+		_time_held += delta
+		if _time_held >= Player.HOLD_TO_RECORD and not recording and not _rec_done:
+			_start_recording()
+	else:
+		_time_held = 0.0
+		_rec_done = false
+		if recording:
+			_stop_recording()
+
+
+func _start_recording() -> void:
+	recording = true
+	_rec.clear()
+	_ring_mat.albedo_color = Color(Echo.COLOR, 0.8)
+	_ring.scale = Vector3(0.7, 1, 0.7)
+	_ring.visible = true
+
+
+func _stop_recording() -> void:
+	if not recording:
+		return
+	recording = false
+	_rec_done = true
+	_ring.visible = false
+	if _rec.size() > 10:
+		echo_recorded.emit(_rec.duplicate())
+	_rec.clear()
+
+
+func recording_progress() -> float:
+	return float(_rec.size()) / Player.ECHO_MAX_FRAMES
 
 
 func _handle_light(delta: float) -> void:
@@ -280,6 +331,7 @@ func die() -> void:
 		return
 	_dead = true
 	velocity = Vector3.ZERO
+	_stop_recording()
 	halo = 0.0
 	_update_halo_visual()
 	Input.vibrate_handheld(90)

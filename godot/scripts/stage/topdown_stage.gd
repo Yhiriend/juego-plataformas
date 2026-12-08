@@ -13,6 +13,10 @@ extends Node3D
 ##   R  Eco perdido (habitante translúcido; se guarda en cuanto se toca)
 ##   ~  agua del Presente (Mundo 2): el halo la seca; sin luz se gasta el aire (ver TopDownPlayer)
 ##
+## Con `@ecos` (Mundo 3, la fábrica): no hay halo; está todo iluminado y el botón graba un eco.
+##   q w e  botón de presión (lo pisan Lía y su eco)   Q W E  reja: abierta mientras se pisa su botón
+##   (con `@ecos`, `E` es la reja del canal e, no una sombra)
+##
 ## Cooperativo (2 teléfonos): la Lía del PRESENTE lleva el farol y juega como en solo. La del
 ## PASADO es la GUÍA: ve la cueva iluminada (su época), las sombras tenues, la luz del farol
 ## de su compañera (no a ella) y el suelo falso agrietado. Guía con señales y enciende los
@@ -69,11 +73,19 @@ var _gear_nodes: Array = []        # índice -> {holder, area} (null si recogido
 var _dark_lamps: Array = []        # índice -> {c, light, mat, lit}
 var _eco := {}                     # Eco perdido: {holder, area, mat, light}
 
+# Ecos (Mundo 3)
+var echoes := false
+var echo: TopDownEcho
+var _plates: Array = []            # {c, ch, mat, down}
+var _gates: Array = [[], [], []]   # por canal: {c, shape, bars, open}
+var _gate_timer := [0.0, 0.0, 0.0]
+
 
 func _ready() -> void:
 	level_path = Game.level_path if Game.level_path != "" else "res://levels/w0_sombra.txt"
 	directives = Game.read_directives(level_path)
 	grid = Game.read_map(level_path)
+	echoes = directives.has("ecos")
 	coop = Net.is_coop()
 	guide = coop and Net.my_era() == TimeManager.Era.PAST
 	TimeManager.set_era(Net.my_era() if coop else TimeManager.Era.PRESENT)
@@ -82,7 +94,10 @@ func _ready() -> void:
 
 	player = TopDownPlayer.new()
 	player.guide = guide
+	player.echoes = echoes
 	add_child(player)
+	if echoes:
+		player.echo_recorded.connect(_on_echo_recorded)
 	player.global_position = spawn
 	player.died.connect(_on_player_died)
 	player.flashed.connect(_on_flash)
@@ -160,6 +175,8 @@ func _build_level() -> void:
 					_lamp(c)
 				"l":
 					_dark_lamp(c)
+				"E" when echoes:
+					_gate(c, ch, col, row)   # en la fábrica no hay sombras: E es una reja
 				"E":
 					var s := Shadow.new()
 					s.stage = self
@@ -179,6 +196,10 @@ func _build_level() -> void:
 				"~":
 					if not guide:   # en el Pasado (la guía) las bodegas están secas
 						_water(c)
+				"q", "w", "e":
+					_plate(c, ch)
+				"Q", "W", "E":
+					_gate(c, ch, col, row)
 			col += 1
 	if guide:
 		_apply_past_view()
@@ -504,7 +525,14 @@ func _build_environment() -> void:
 	moon.rotation_degrees = Vector3(-60, 20, 0)
 	moon.light_color = Color(0.5, 0.6, 1.0)
 	moon.light_energy = 0.12
-	if guide:
+	if echoes:
+		# La fábrica: iluminada (el botón graba ecos, no hay halo)
+		env.background_color = Color(0.06, 0.05, 0.05)
+		env.ambient_light_color = Color(0.95, 0.85, 0.7)
+		env.ambient_light_energy = 0.7
+		moon.light_color = Color(1.0, 0.9, 0.75)
+		moon.light_energy = 0.8
+	elif guide:
 		# El Pasado: la cueva estaba habitada e iluminada
 		env.background_color = Color(0.12, 0.08, 0.05)
 		env.ambient_light_color = Color(1.0, 0.82, 0.6)
@@ -515,6 +543,117 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 	add_child(moon)
+
+
+# --- Ecos: botones y rejas (Mundo 3) -------------------------------------------
+
+const PLATE_CHARS := "qwe"
+const GATE_CHARS := "QWE"
+
+
+func _plate(c: Vector3, ch: String) -> void:
+	var i := PLATE_CHARS.find(ch)
+	_box(c + Vector3(0, 0.02, 0), Vector3(0.95, 0.04, 0.95), _mat("plate_base", Color(0.2, 0.2, 0.22)))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = LevelBuilder.CHANNEL_COLORS[i].darkened(0.4)
+	var mi := _box(c + Vector3(0, 0.07, 0), Vector3(0.75, 0.1, 0.75), m)
+	_plates.append({"c": c, "ch": i, "mat": m, "mesh": mi, "down": false})
+
+
+## Reja: barrotes que cruzan el pasillo. Abierta, se hunden en el suelo.
+func _gate(c: Vector3, ch: String, col: int, row: int) -> void:
+	var i := GATE_CHARS.find(ch)
+	var body := StaticBody3D.new()
+	body.collision_layer = TimeManager.bit(TimeManager.LAYER_SHARED)
+	body.position = c + Vector3(0, WALL_H * 0.5, 0)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1, WALL_H, 1)
+	cs.shape = bs
+	body.add_child(cs)
+	add_child(body)
+	# Los barrotes van de muro a muro: a lo largo de X si hay muro a izquierda/derecha
+	var along_x := "#QWE".contains(_cell(col - 1, row)) or "#QWE".contains(_cell(col + 1, row))
+	var bars := Node3D.new()
+	bars.position = c
+	add_child(bars)
+	var m := _mat("gate%d" % i, LevelBuilder.CHANNEL_COLORS[i].lerp(Color(0.75, 0.6, 0.3), 0.5))
+	m.metallic = 0.6
+	for k in 4:
+		var off := -0.375 + k * 0.25
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.1, WALL_H, 0.1)
+		post.mesh = pm
+		post.position = Vector3(off if along_x else 0.0, WALL_H * 0.5, 0.0 if along_x else off)
+		post.material_override = m
+		bars.add_child(post)
+	var top := MeshInstance3D.new()
+	var tb := BoxMesh.new()
+	tb.size = Vector3(1.0, 0.12, 0.16) if along_x else Vector3(0.16, 0.12, 1.0)
+	top.mesh = tb
+	top.position.y = WALL_H - 0.06
+	top.material_override = m
+	bars.add_child(top)
+	_gates[i].append({"c": c, "shape": cs, "bars": bars, "open": false})
+
+
+## ¿Lía o su eco pisan el botón? (el centro dentro de la casilla)
+func _on_plate(p: Dictionary) -> bool:
+	var c: Vector3 = p["c"]
+	for n in [player, echo]:
+		if n == null or not is_instance_valid(n) or (n == player and player.is_dead()):
+			continue
+		var q := (n as Node3D).global_position
+		if absf(q.x - c.x) < 0.55 and absf(q.z - c.z) < 0.55:
+			return true
+	return false
+
+
+func _update_plates(delta: float) -> void:
+	var held := [false, false, false]
+	for p in _plates:
+		var down := _on_plate(p)
+		if down != p["down"]:
+			p["down"] = down
+			(p["mat"] as StandardMaterial3D).albedo_color = LevelBuilder.CHANNEL_COLORS[p["ch"]].lightened(0.2) if down \
+				else LevelBuilder.CHANNEL_COLORS[p["ch"]].darkened(0.4)
+			(p["mesh"] as Node3D).position.y = 0.03 if down else 0.07
+		if down:
+			held[p["ch"]] = true
+	for i in 3:
+		if held[i]:
+			_gate_timer[i] = LevelBuilder.DOOR_CLOSE_DELAY
+		else:
+			_gate_timer[i] = maxf(0.0, _gate_timer[i] - delta)
+		var want: bool = held[i] or _gate_timer[i] > 0.0
+		for g in _gates[i]:
+			if want == g["open"]:
+				continue
+			if not want and _player_overlaps_cell(g["c"]):
+				continue   # no cerrar la reja encima de Lía
+			_set_gate(g, want)
+
+
+func _set_gate(g: Dictionary, open: bool) -> void:
+	g["open"] = open
+	(g["shape"] as CollisionShape3D).set_deferred("disabled", open)
+	var bars: Node3D = g["bars"]
+	var t := bars.create_tween()
+	t.tween_property(bars, "position:y", -WALL_H + 0.1 if open else 0.0, 0.15)
+
+
+func gate_open(ch: String) -> bool:
+	var gs: Array = _gates[GATE_CHARS.find(ch)]
+	return not gs.is_empty() and gs[0]["open"]
+
+
+func _on_echo_recorded(frames: Array) -> void:
+	if is_instance_valid(echo):
+		echo.queue_free()
+	echo = TopDownEcho.new()
+	echo.setup(frames)
+	add_child(echo)
 
 
 # --- Luz -----------------------------------------------------------------------
@@ -612,6 +751,8 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	_update_era_cells()
+	if echoes:
+		_update_plates(delta)
 	if not _water_cells.is_empty():
 		_update_water()
 		player.submerged = is_submerged()
@@ -646,7 +787,9 @@ func _process(delta: float) -> void:
 	if not finished and not hud.dialog_open():
 		elapsed += delta
 	hud.update_stats("", gears, deaths, elapsed, -1 if coop else lives)
-	if not guide:
+	if echoes:
+		hud.set_recording(player.recording, player.recording_progress())
+	elif not guide:
 		hud.set_energy(player.energy / TopDownPlayer.ENERGY_MAX, player.holding)
 
 	if Input.is_action_just_pressed("menu"):
@@ -687,7 +830,7 @@ func _safe_spot(l: Vector3) -> Vector3:
 	for o in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 0),
 			Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
 		var ch := _cell(col + o.x, row + o.y)
-		if not "#pn_=%~".contains(ch):
+		if not "#pn_=%~QWE".contains(ch):
 			return Vector3(col + o.x, 0, row + o.y)
 	return Vector3(l.x, 0, l.z)
 

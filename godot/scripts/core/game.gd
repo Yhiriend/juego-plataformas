@@ -70,6 +70,7 @@ const WORLDS := [
 		{"title": "2 · Subirse al eco", "path": "res://levels/w3_2_subirse.txt"},
 		{"title": "3 · El eco del Pasado", "path": "res://levels/w3_3_pasado.txt"},
 		{"title": "4 · La torre de engranajes", "path": "res://levels/w3_4_torre.txt"},
+		{"title": "5 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
 	]},
 ]
 const SAVE_PATH := "user://progreso.cfg"
@@ -103,6 +104,7 @@ const LEVELS := [
 	{"title": "Mundo 3 · Subirse al eco", "path": "res://levels/w3_2_subirse.txt"},
 	{"title": "Mundo 3 · El eco del Pasado", "path": "res://levels/w3_3_pasado.txt"},
 	{"title": "Mundo 3 · La torre de engranajes", "path": "res://levels/w3_4_torre.txt"},
+	{"title": "Mundo 3 · La sala de máquinas", "path": "res://levels/w3_5_maquinas.txt"},
 ]
 
 var level_path := ""

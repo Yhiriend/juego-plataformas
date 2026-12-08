@@ -52,7 +52,7 @@
     - Pisa botones de cualquier época, así que puede sostener un botón del Presente que la Lía del Pasado no ve.
     - Si cae a un foso, vuelve a su sitio.
   - El stage tiene 3 partes:
-    1. Plantar la semilla: la del Presente sube por el árbol al muro alto. La del Pasado tiene su propia escalera, y otra para volver si cruza sin plantar.
+    1. Plantar la semilla: la del Presente sube por el árbol al muro alto. La del Pasado tiene su propia escalera, y otra para volver si cruza sin plantar. Después de plantar vuelve por el suelo hacia la izquierda y sube la escalera desde su lado derecho (`tests/causa_pasado_test.gd`; antes se quedaba encerrada bajo la escalera).
     2. Empujar la caja hasta un muro de 4 bloques, que solo se sube desde la caja (comprobado por simulación).
     3. La del Presente señala dónde está su botón `5` y la del Pasado deja la otra caja encima: la puerta W queda abierta para siempre.
   - Al reconectar se recuperan las semillas plantadas y la posición de las cajas.
@@ -236,6 +236,8 @@
 - **4 · La torre de engranajes** (`w3_4_torre.txt`, 24×31, escalada, `@ascensor_q -5`): ascensor que baja con un botón lejano; muro de 4; plataforma del Pasado; cima con un eco para dos cosas. Eco perdido: grabarse subiendo al bloque con la ayuda del eco anterior. `tests/w3_4_test.gd`: salidas falsas y recorrido con 3 engranajes y Eco sin morir.
 - Ojo con ascensores y ecos: mientras Lía se graba pisando el botón, el ascensor ya se mueve; y el eco solo suelta el botón durante su pausa (~1 s) si la grabación empieza en él. Un ascensor que sube con el botón y empieza abajo no sirve (se queda arriba). Bajar + subir tiene que caber en el bucle del eco (≤ 6 s): con 1 s de temblor y velocidad 3, recorridos de hasta 5.
 - Ojo al grabar: el eco aparece donde empezó la grabación; si Lía sigue ahí, la empuja. Grabarse quieta y apartarse al final.
+- **5 · La sala de máquinas** (`w3_5_maquinas.txt`, 46×13, cenital con `@ecos`): con `@ecos` en un stage cenital no hay halo ni sombras; la fábrica está iluminada y ⌛ graba un eco (`TopDownEcho`, no sólido) que pisa botones `q w e` y sostiene rejas `Q W E` (en este modo `E` es reja, no sombra). Las rejas no se cierran encima de Lía. Sala 1: botón lejos de la reja. Sala 2: dos rejas seguidas con un solo eco (pisa q y luego w). Sala 3: el botón e está en un armario cuya reja abre w; con un eco en w, se graba otro que vaya de w a e (el viejo sigue mientras grabas). `tests/w3_5_test.gd`: salidas falsas y recorrido con 3 engranajes y Eco.
+  - Los canales se repiten entre salas: un eco que se queda en un botón viejo abre también las rejas de ese color más adelante (solo hay un eco, así que no resuelve nada solo). Por eso la reja del camino de la sala 3 usa `e`, que no sale antes.
 - **Para ajustar tras probar en el teléfono:** los huecos de una casilla del pasillo (hay que pararse en 0,5 de margen) quizá sean demasiado exigentes.
 - **El Eco perdido (`R`) ahora también funciona en los stages cenitales** (`topdown_stage.gd`).
 - **Test:** `tests/maze_test.gd` resuelve cada laberinto sobre el mapa con un modelo de energía conservador. Comprueba que se puede resolver, que exige el halo (y apagarlo junto a los muros del Pasado) y la distancia de las sombras, y además carga el stage y rescata el Eco.
